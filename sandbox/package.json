@@ -1,0 +1,10 @@
+{
+  "name": "kestrel-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mocks of the HubSpot CRM API and of a company enrichment provider, and the demo website form",
+  "scripts": {
+    "start": "node src/server.js"
+  }
+}
