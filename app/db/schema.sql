@@ -92,6 +92,32 @@ create table outreach_drafts (
   created_at timestamptz not null default now()
 );
 
+create table imports (
+  id bigint generated always as identity primary key,
+  file_name text not null,
+  list_source text not null,
+  imported_by text not null,
+  total_rows integer not null,
+  accepted_rows integer not null,
+  rejected_rows integer not null,
+  rejections jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table execution_events (
+  id bigint generated always as identity primary key,
+  lead_id bigint references leads (id) on delete cascade,
+  correlation_id text,
+  workflow text not null,
+  step text not null,
+  outcome text not null check (outcome in ('ok', 'skipped', 'retry', 'failed')),
+  detail text,
+  duration_ms integer,
+  created_at timestamptz not null default now()
+);
+
 create index leads_status_idx on leads (status);
 create index leads_tier_idx on leads (tier);
 create index score_details_lead_idx on score_details (lead_id, rules_version);
+create index execution_events_lead_idx on execution_events (lead_id, created_at);
+create index execution_events_created_idx on execution_events (created_at);
