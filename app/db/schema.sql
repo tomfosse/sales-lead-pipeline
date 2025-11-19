@@ -60,5 +60,38 @@ create table lead_sources (
   primary key (source, source_id)
 );
 
+create table score_details (
+  id bigint generated always as identity primary key,
+  lead_id bigint not null references leads (id) on delete cascade,
+  rules_version text not null,
+  criterion text not null,
+  points integer not null,
+  max_points integer not null,
+  reason text not null,
+  created_at timestamptz not null default now()
+);
+
+create table suppression_list (
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('email', 'domain')),
+  value text not null,
+  reason text not null,
+  added_by text not null,
+  created_at timestamptz not null default now(),
+  unique (kind, value)
+);
+
+create table outreach_drafts (
+  id bigint generated always as identity primary key,
+  lead_id bigint not null references leads (id) on delete cascade,
+  subject text not null,
+  body text not null,
+  owner_email text not null,
+  model text not null,
+  status text not null default 'draft' check (status in ('draft', 'discarded')),
+  created_at timestamptz not null default now()
+);
+
 create index leads_status_idx on leads (status);
 create index leads_tier_idx on leads (tier);
+create index score_details_lead_idx on score_details (lead_id, rules_version);
