@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { AutomationUnavailableError, ConflictError, NotFoundError, UnauthorizedError } from "./errors.js";
+import { scoringRouter } from "./scoring/routes.js";
 
 const app = express();
 
@@ -12,6 +13,8 @@ app.get("/health", async (_req, res) => {
   await pool.query("select 1");
   res.json({ status: "ok" });
 });
+
+app.use("/api/scoring", scoringRouter);
 
 const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {
