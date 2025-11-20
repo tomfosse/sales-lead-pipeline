@@ -9,4 +9,5 @@ function readEnv(name: string): string {
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   databaseUrl: readEnv("DATABASE_URL"),
+  enrichmentCacheDays: Number(process.env.ENRICHMENT_CACHE_DAYS ?? 30),
 };
