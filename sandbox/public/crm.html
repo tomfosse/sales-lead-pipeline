@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CRM sandbox</title>
+    <style>
+      :root { --ink: #1f2a37; --muted: #64748b; --line: #e2e8f0; --bg: #f5f7fa; --accent: #ff7a59; --accent-ink: #b4472a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+      header { display: flex; align-items: center; gap: 14px; padding: 14px 28px; background: #2d3e50; color: #fff; }
+      header strong { font-size: 16px; }
+      header span { color: #cbd5e1; font-size: 13px; }
+      .badge { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #fff3cd; color: #7a5b00; font-size: 12px; font-weight: 600; }
+      nav { display: flex; gap: 4px; padding: 0 28px; background: #fff; border-bottom: 1px solid var(--line); }
+      nav button { padding: 12px 16px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; color: var(--muted); cursor: pointer; }
+      nav button.active { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+      nav button em { font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--bg); font-size: 12px; }
+      main { padding: 24px 28px; }
+      table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { background: #f8fafc; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+      tr:last-child td { border-bottom: 0; }
+      td small { display: block; color: var(--muted); }
+      .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef2ff; color: #3730a3; }
+      .pill.hot { background: #fee4e2; color: #b42318; }
+      .pill.warm { background: #fef0c7; color: #93370d; }
+      .pill.cold { background: #e0f2fe; color: #075985; }
+      .body { max-width: 520px; white-space: pre-wrap; color: #334155; }
+      .empty { padding: 40px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>CRM sandbox</strong>
+      <span>Kestrel Stock sales team</span>
+      <span class="badge">Mock of the HubSpot CRM API, not a real HubSpot account</span>
+    </header>
+    <nav id="tabs"></nav>
+    <main id="view"></main>
+    <script>
+      const tabs = ["contacts", "companies", "deals", "tasks"];
+      let current = location.hash.slice(1) || "contacts";
+      let data = { contacts: [], companies: [], deals: [], tasks: [] };
+
+      const escape = (value) => String(value ?? "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+      const date = (value) => (value ? new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+
+      const columns = {
+        contacts: [
+          ["Contact", (r) => `${escape(r.properties.firstname)} ${escape(r.properties.lastname)}<small>${escape(r.properties.email)}</small>`],
+          ["Company", (r) => escape(r.company)],
+          ["Job title", (r) => escape(r.properties.jobtitle)],
+          ["Lead score", (r) => `<span class="pill ${escape(r.properties.kestrel_tier)}">${escape(r.properties.kestrel_score)} · ${escape(r.properties.kestrel_tier)}</span>`],
+          ["Owner", (r) => escape(r.owner)],
+          ["Source", (r) => `${escape(r.properties.kestrel_source)}<small>${escape(r.properties.kestrel_lead_id ? "Lead #" + r.properties.kestrel_lead_id : "")}</small>`],
+          ["Updated", (r) => date(r.updatedAt)],
+        ],
+        companies: [
+          ["Company", (r) => `${escape(r.properties.name)}<small>${escape(r.properties.domain)}</small>`],
+          ["Industry", (r) => escape(r.properties.industry)],
+          ["Employees", (r) => escape(r.properties.numberofemployees)],
+          ["City", (r) => `${escape(r.properties.city)}<small>${escape(r.properties.state)}</small>`],
+          ["Enrichment", (r) => escape(r.properties.kestrel_enrichment_source)],
+          ["Updated", (r) => date(r.updatedAt)],
+        ],
+        deals: [
+          ["Deal", (r) => escape(r.properties.dealname)],
+          ["Stage", (r) => escape(r.properties.dealstage)],
+          ["Amount", (r) => (r.properties.amount ? `${Number(r.properties.amount).toLocaleString("fr-FR")} €` : "")],
+          ["Owner", (r) => escape(r.owner)],
+          ["Lead", (r) => `#${escape(r.properties.kestrel_lead_id)}`],
+          ["Created", (r) => date(r.createdAt)],
+        ],
+        tasks: [
+          ["Task", (r) => `<strong>${escape(r.properties.hs_task_subject)}</strong><div class="body">${escape(r.properties.hs_task_body)}</div>`],
+          ["Owner", (r) => escape(r.owner)],
+          ["Priority", (r) => escape(r.properties.hs_task_priority)],
+          ["Due", (r) => date(r.properties.hs_timestamp)],
+          ["Status", (r) => escape(r.properties.hs_task_status)],
+        ],
+      };
+
+      function render() {
+        document.getElementById("tabs").innerHTML = tabs
+          .map((tab) => `<button class="${tab === current ? "active" : ""}" data-tab="${tab}">${tab[0].toUpperCase() + tab.slice(1)}<em>${data[tab].length}</em></button>`)
+          .join("");
+        const rows = [...data[current]].reverse();
+        document.getElementById("view").innerHTML = rows.length
+          ? `<table><thead><tr>${columns[current].map(([label]) => `<th>${label}</th>`).join("")}</tr></thead><tbody>${rows
+              .map((row) => `<tr>${columns[current].map(([, cell]) => `<td>${cell(row)}</td>`).join("")}</tr>`)
+              .join("")}</tbody></table>`
+          : `<div class="empty">No ${current} yet. Leads synced by n8n appear here.</div>`;
+      }
+
+      document.getElementById("tabs").addEventListener("click", (event) => {
+        const tab = event.target.closest("button")?.dataset.tab;
+        if (tab) {
+          current = tab;
+          location.hash = tab;
+          render();
+        }
+      });
+
+      async function load() {
+        data = await fetch("api/snapshot").then((response) => response.json());
+        render();
+      }
+
+      load();
+      setInterval(load, 5000);
+    </script>
+  </body>
+</html>
