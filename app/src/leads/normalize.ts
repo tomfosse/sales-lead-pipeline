@@ -18,7 +18,9 @@ const freeMailDomains = new Set([
 ]);
 
 export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+  const [local, domain] = email.trim().toLowerCase().split("@");
+  const withoutTag = local.split("+")[0];
+  return `${withoutTag}@${domain}`;
 }
 
 export function emailDomain(email: string): string {
