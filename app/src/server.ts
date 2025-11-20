@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { AutomationUnavailableError, ConflictError, NotFoundError, UnauthorizedError } from "./errors.js";
+import { eventsRouter, leadsRouter } from "./leads/routes.js";
 import { scoringRouter } from "./scoring/routes.js";
 import { suppressionsRouter } from "./suppressions/routes.js";
 
@@ -15,6 +16,8 @@ app.get("/health", async (_req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use("/api/leads", leadsRouter);
+app.use("/api/events", eventsRouter);
 app.use("/api/scoring", scoringRouter);
 app.use("/api/suppressions", suppressionsRouter);
 
