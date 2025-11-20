@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kestrel Stock · Request a demo</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f2a2e; background: #f2f7f6; }
+      .banner { padding: 8px; text-align: center; background: #fff3cd; color: #7a5b00; font-size: 13px; }
+      header { display: flex; align-items: center; justify-content: space-between; padding: 18px 48px; }
+      .logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+      .logo span { color: #0f766e; }
+      main { display: grid; grid-template-columns: 1fr 460px; gap: 56px; max-width: 1100px; margin: 24px auto 64px; padding: 0 48px; }
+      h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.03em; margin: 24px 0 16px; }
+      .lead { font-size: 18px; color: #335357; }
+      ul { padding-left: 18px; color: #335357; }
+      form { padding: 28px; border-radius: 16px; background: #fff; box-shadow: 0 10px 40px rgba(15, 42, 46, .08); }
+      form h2 { margin: 0 0 18px; font-size: 20px; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      label { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: #335357; }
+      input, textarea, select { width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid #cfdcda; border-radius: 8px; font: inherit; }
+      textarea { min-height: 110px; resize: vertical; }
+      .consent { display: flex; gap: 8px; font-weight: 400; }
+      .consent input { width: auto; margin: 3px 0 0; }
+      button { width: 100%; padding: 12px; border: 0; border-radius: 8px; background: #0f766e; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+      button:disabled { opacity: .6; }
+      .result { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
+      .result.ok { display: block; background: #e7f6f2; color: #0f5e57; }
+      .result.error { display: block; background: #fdecea; color: #9b1c1c; }
+      @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="banner">Fictional company for a demo. The form is sent, signed, to the n8n webhook of the lead pipeline.</div>
+    <header><div class="logo">Kestrel<span>Stock</span></div><div>Inventory and warehouse software for growing businesses</div></header>
+    <main>
+      <section>
+        <h1>Know what is on your shelves, in every warehouse, right now.</h1>
+        <p class="lead">Kestrel Stock replaces spreadsheets and ageing WMS modules with real-time stock, picking and replenishment for e-commerce, wholesale and manufacturing teams.</p>
+        <ul>
+          <li>Live stock across sites and sales channels</li>
+          <li>Guided picking and packing on any phone</li>
+          <li>Replenishment suggestions before you run out</li>
+        </ul>
+      </section>
+      <form id="contact">
+        <h2>Request a demo</h2>
+        <div class="row">
+          <label>First name<input name="firstName" required maxlength="80" /></label>
+          <label>Last name<input name="lastName" required maxlength="80" /></label>
+        </div>
+        <label>Work email<input name="email" type="email" required maxlength="254" /></label>
+        <div class="row">
+          <label>Company<input name="company" maxlength="200" /></label>
+          <label>Job title<input name="jobTitle" maxlength="200" /></label>
+        </div>
+        <div class="row">
+          <label>Website<input name="website" maxlength="200" placeholder="example.fr" /></label>
+          <label>Language<select name="language"><option value="en">English</option><option value="fr">Français</option></select></label>
+        </div>
+        <label>What would you like to solve?<textarea name="message" required maxlength="2000"></textarea></label>
+        <label class="consent"><input type="checkbox" name="consent" required /> I agree that Kestrel Stock contacts me about my request.</label>
+        <button type="submit">Send my request</button>
+        <div class="result" id="result"></div>
+      </form>
+    </main>
+    <script>
+      const form = document.getElementById("contact");
+      const result = document.getElementById("result");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = form.querySelector("button");
+        button.disabled = true;
+        result.className = "result";
+        const data = Object.fromEntries(new FormData(form));
+        data.consent = Boolean(data.consent);
+        try {
+          const response = await fetch("api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+          const body = await response.json();
+          if (!response.ok) {
+            throw new Error(body.message || "The request could not be sent");
+          }
+          result.textContent = "Thanks, your request has been received. A member of the sales team will get back to you.";
+          result.className = "result ok";
+          form.reset();
+        } catch (error) {
+          result.textContent = error.message;
+          result.className = "result error";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
