@@ -4,6 +4,7 @@ import { config } from "./config.js";
 import { pool } from "./db.js";
 import { AutomationUnavailableError, ConflictError, NotFoundError, UnauthorizedError } from "./errors.js";
 import { scoringRouter } from "./scoring/routes.js";
+import { suppressionsRouter } from "./suppressions/routes.js";
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.get("/health", async (_req, res) => {
 });
 
 app.use("/api/scoring", scoringRouter);
+app.use("/api/suppressions", suppressionsRouter);
 
 const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {
