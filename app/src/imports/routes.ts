@@ -22,6 +22,12 @@ const consentByColumn: Record<string, "trade_show_badge_scan" | "partner_referra
   inbound: "inbound_request",
 };
 
+const outcomeByStatus: Record<string, "created" | "duplicate" | "suppressed"> = {
+  accepted: "created",
+  duplicate: "duplicate",
+  suppressed: "suppressed",
+};
+
 const rowSchema = z.object({
   row_id: z.string().min(1).max(80),
   email: z.email(),
@@ -73,13 +79,14 @@ export async function runImport(input: z.infer<typeof importSchema>) {
       receivedAt: new Date().toISOString(),
       importBatch: batch,
     });
-    if (!response.ok) {
+    const result = (await response.json().catch(() => ({}))) as { status?: string; issues?: unknown[] };
+    const outcome = outcomeByStatus[result.status ?? ""];
+    if (!outcome) {
       outcomes.failed += 1;
-      rejections.push({ row: index + 2, reason: `Automation answered ${response.status}` });
+      const issues = (result.issues ?? []).map((issue) => (typeof issue === "string" ? issue : JSON.stringify(issue))).join("; ");
+      rejections.push({ row: index + 2, reason: issues || `Automation answered ${response.status}` });
       continue;
     }
-    const result = (await response.json()) as { outcome?: string };
-    const outcome = (result.outcome ?? "failed") as keyof typeof outcomes;
     outcomes[outcome] += 1;
   }
 
