@@ -43,6 +43,28 @@ leadsRouter.get("/:id", async (req, res) => {
   res.json(await getLead(id));
 });
 
+leadsRouter.get("/:id/automation", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  res.json(await getLeadForAutomation(id));
+});
+
+leadsRouter.post("/:id/status", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const { status, correlationId, workflow, detail } = z
+    .object({
+      status: z.enum(["enriching", "qualifying", "disqualified", "needs_review"]),
+      correlationId: z.string().min(8).max(64),
+      workflow: z.string().min(1).max(80),
+      detail: z.string().max(300).optional(),
+    })
+    .parse(req.body);
+  await inTransaction(async (client) => {
+    await setLeadStatus(client, id, status);
+    await recordEvent(client, { leadId: id, correlationId, workflow, step: `Status ${status}`, outcome: "ok", detail });
+  });
+  res.status(204).end();
+});
+
 export const eventsRouter = Router();
 
 eventsRouter.post("/", async (req, res) => {
