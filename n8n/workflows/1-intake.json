@@ -140,7 +140,7 @@
         "options": {},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ leadId: null, correlationId: `form-${$execution.id}`, workflow: 'lead-intake', step: 'Signature check', outcome: 'failed', detail: 'Form submission refused: invalid or expired signature' }) }}"
+        "jsonBody": "={{ JSON.stringify({ leadId: null, correlationId: `form-${String($execution.id).padStart(6, '0')}`, workflow: 'lead-intake', step: 'Signature check', outcome: 'failed', detail: 'Form submission refused: invalid or expired signature' }) }}"
       },
       "id": "0bca5f0a-a45c-5c8a-8ee5-e1df85399c3b",
       "name": "Log the refused form",
@@ -170,7 +170,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const form = $json.body;\nreturn [{\n  json: {\n    source: 'website_form',\n    sourceId: String(form.submissionId ?? ''),\n    email: form.email,\n    firstName: form.firstName,\n    lastName: form.lastName,\n    jobTitle: form.jobTitle,\n    phone: form.phone,\n    companyName: form.company,\n    website: form.website,\n    message: form.message,\n    consentBasis: form.consent === true ? 'form_consent' : '',\n    language: form.language,\n    receivedAt: form.submittedAt,\n    correlationId: `form-${$execution.id}`,\n  },\n}];\n"
+        "jsCode": "const form = $json.body;\nreturn [{\n  json: {\n    source: 'website_form',\n    sourceId: String(form.submissionId ?? ''),\n    email: form.email,\n    firstName: form.firstName,\n    lastName: form.lastName,\n    jobTitle: form.jobTitle,\n    phone: form.phone,\n    companyName: form.company,\n    website: form.website,\n    message: form.message,\n    consentBasis: form.consent === true ? 'form_consent' : '',\n    language: form.language,\n    receivedAt: form.submittedAt,\n    correlationId: `form-${String($execution.id).padStart(6, '0')}`,\n  },\n}];\n"
       },
       "id": "c0136b98-ff16-5783-b9d8-636ea80899d1",
       "name": "Map the form fields",
@@ -207,7 +207,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const row = $json.body;\nreturn [{ json: { ...row, source: 'csv_import', correlationId: `import-${$execution.id}` } }];\n"
+        "jsCode": "const row = $json.body;\nreturn [{ json: { ...row, source: 'csv_import', correlationId: `import-${String($execution.id).padStart(6, '0')}` } }];\n"
       },
       "id": "cbed3ddb-4bc1-55f3-959a-64007af4ec11",
       "name": "Map the import row",
