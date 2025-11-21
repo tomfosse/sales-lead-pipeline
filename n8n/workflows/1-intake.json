@@ -1,0 +1,708 @@
+{
+  "id": "leadIntake000001",
+  "name": "Leads · 1. Intake (website form + CSV import)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1 · Website form, signed\nThe website signs `timestamp.body` with HMAC-SHA256. A bad or older than 5 minutes signature is refused and logged.",
+        "height": 150,
+        "width": 1100,
+        "color": 6
+      },
+      "id": "94362bbb-8ef5-538c-a77b-cba006b392a7",
+      "name": "Note signed form",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Authorised list import\nThe console posts each validated CSV row with the import token (header auth).",
+        "height": 150,
+        "width": 660,
+        "color": 6
+      },
+      "id": "9d46e708-4c31-5f0a-9626-69b9710fcd2b",
+      "name": "Note import",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Validate, store or merge\nThe leads API stores the lead once: same source id or same normalized email means the same contact. Opted-out contacts are never stored.",
+        "height": 150,
+        "width": 1240,
+        "color": 4
+      },
+      "id": "6c490c3f-48a4-5326-871b-754708f24fff",
+      "name": "Note store",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-form",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b8490ca2-baa3-541e-9580-2bcbd5c7194f",
+      "name": "Website form submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -160
+      ],
+      "webhookId": "7086c2d2-31fa-5e03-8046-fd00eebd4273"
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $input.first().json;\nconst header = String(request.headers['x-kestrel-signature'] ?? '');\nconst parts = Object.fromEntries(header.split(',').map((part) => part.trim().split('=')));\nconst timestamp = Number(parts.t);\nconst ageSeconds = Math.abs(Date.now() / 1000 - timestamp);\nreturn [{\n  json: {\n    provided: parts.v1 ?? '',\n    signedPayload: `${parts.t}.${JSON.stringify(request.body)}`,\n    fresh: Number.isFinite(timestamp) && ageSeconds <= 300,\n    body: request.body,\n  },\n}];\n"
+      },
+      "id": "dcb6b2b9-5a6d-55e5-8a16-f6495824ec07",
+      "name": "Read the signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signedPayload }}",
+        "dataPropertyName": "expected",
+        "secret": "={{ $env.FORM_SIGNING_SECRET }}",
+        "encoding": "hex"
+      },
+      "id": "47610f72-c1b8-59cf-98a2-096c35b05a46",
+      "name": "Compute the expected signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "890014f0-6beb-50ae-b2c4-073eab5cb57e",
+              "leftValue": "={{ $json.fresh && $json.expected === $json.provided }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e20d9b7a-5687-550a-bc71-49b633bcd24c",
+      "name": "Signed and recent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/events",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ leadId: null, correlationId: `form-${String($execution.id).padStart(6, '0')}`, workflow: 'lead-intake', step: 'Signature check', outcome: 'failed', detail: 'Form submission refused: invalid or expired signature' }) }}"
+      },
+      "id": "0bca5f0a-a45c-5c8a-8ee5-e1df85399c3b",
+      "name": "Log the refused form",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'rejected', message: 'Invalid or expired signature' }) }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "b81d578d-aabc-51cd-aa78-2abb95ee5a36",
+      "name": "Refuse the form",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = $json.body;\nreturn [{\n  json: {\n    source: 'website_form',\n    sourceId: String(form.submissionId ?? ''),\n    email: form.email,\n    firstName: form.firstName,\n    lastName: form.lastName,\n    jobTitle: form.jobTitle,\n    phone: form.phone,\n    companyName: form.company,\n    website: form.website,\n    message: form.message,\n    consentBasis: form.consent === true ? 'form_consent' : '',\n    language: form.language,\n    receivedAt: form.submittedAt,\n    correlationId: `form-${String($execution.id).padStart(6, '0')}`,\n  },\n}];\n"
+      },
+      "id": "c0136b98-ff16-5783-b9d8-636ea80899d1",
+      "name": "Map the form fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-import",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "49a4b965-b44e-5a83-bd89-d6863bea33cb",
+      "name": "CSV row from an authorised list",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        140
+      ],
+      "webhookId": "5f0d2a8c-7e61-4b9a-a3c2-1d8e4f6b0a21",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "leadImportToken01",
+          "name": "Lead import token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $json.body;\nreturn [{ json: { ...row, source: 'csv_import', correlationId: `import-${String($execution.id).padStart(6, '0')}` } }];\n"
+      },
+      "id": "cbed3ddb-4bc1-55f3-959a-64007af4ec11",
+      "name": "Map the import row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $json;\nconst issues = [];\nconst email = String(lead.email ?? '').trim();\nif (!/^[^\\s@]+@[^\\s@]+\\.[a-z]{2,}$/i.test(email)) issues.push('email is not valid');\nfor (const field of ['firstName', 'lastName']) {\n  if (!String(lead[field] ?? '').trim()) issues.push(`${field} is missing`);\n}\nif (!lead.sourceId) issues.push('source id is missing');\nif (!lead.consentBasis) issues.push('no consent or lawful basis recorded');\nconst received = new Date(lead.receivedAt);\nconst receivedOk = !Number.isNaN(received.getTime()) && received.getTime() <= Date.now() + 5 * 60_000;\nif (!receivedOk) issues.push('received date is missing or in the future');\nif (lead.website && !/^(https?:\\/\\/)?(www\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)+/i.test(String(lead.website).trim())) issues.push('website is not a domain');\n\nconst clean = (value, max) => {\n  const text = value === undefined || value === null ? '' : String(value).replace(/\\s+/g, ' ').trim();\n  return text ? text.slice(0, max) : null;\n};\n\nreturn [{\n  json: {\n    valid: issues.length === 0,\n    issues,\n    lead: {\n      source: lead.source,\n      sourceId: String(lead.sourceId ?? ''),\n      email,\n      firstName: clean(lead.firstName, 80),\n      lastName: clean(lead.lastName, 80),\n      jobTitle: clean(lead.jobTitle, 200),\n      phone: clean(lead.phone, 40),\n      companyName: clean(lead.companyName, 200),\n      website: clean(lead.website, 200),\n      country: clean(lead.country, 80),\n      message: lead.message ? String(lead.message).trim().slice(0, 2000) : null,\n      consentBasis: lead.consentBasis,\n      language: lead.language === 'fr' ? 'fr' : 'en',\n      receivedAt: receivedOk ? received.toISOString() : null,\n      correlationId: lead.correlationId,\n    },\n  },\n}];\n"
+      },
+      "id": "665c6bf0-41a3-5a04-a878-af799a94bd19",
+      "name": "Validate and clean",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c76debaa-d648-55af-bb86-2976f104c53b",
+              "leftValue": "={{ $json.valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "15e2294f-2c58-5bed-8792-a750ceb92944",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'rejected', issues: $json.issues }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "ac947422-fcfb-523c-ba27-82f2ca1db4ee",
+      "name": "Reject the lead",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/intake",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.lead) }}"
+      },
+      "id": "845267a5-3aec-5dcf-a49c-cbc95031093a",
+      "name": "Store or merge the lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "67fca189-31f9-509b-ab32-42bfa2255edb",
+                    "leftValue": "={{ $json.body.outcome }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "created"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d9c36661-29f7-5b84-ac05-32089cb1a15f",
+                    "leftValue": "={{ $json.body.outcome }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "duplicate"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Already known"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cf3dfa4d-f06f-5f40-92a5-1a25718f50a0",
+                    "leftValue": "={{ $json.body.outcome }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "suppressed"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Opted out"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Refused by the console"
+        }
+      },
+      "id": "916c7e31-69ea-54c8-b926-b3f5f0e79586",
+      "name": "What happened?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stored = $json.body;\nreturn [{\n  json: {\n    leadId: stored.leadId,\n    companyId: stored.companyId,\n    needsEnrichment: stored.needsEnrichment,\n    correlationId: $('Validate and clean').first().json.lead.correlationId,\n  },\n}];\n"
+      },
+      "id": "afe550d8-e673-5862-80eb-4d4a082ae02c",
+      "name": "Prepare the enrichment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "leadEnrich000002",
+          "mode": "list",
+          "cachedResultName": "Leads · 2. Enrich the company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "b54a0f61-609b-546c-a1c1-b7c9b73fb6d3",
+      "name": "Start the enrichment",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'accepted', leadId: $('Prepare the enrichment').first().json.leadId, correlationId: $('Prepare the enrichment').first().json.correlationId }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "48808ae6-de76-5017-8d36-64dcbc69e888",
+      "name": "Accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2420,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'duplicate', leadId: $json.body.leadId, matchedOn: $json.body.matchedOn }) }}",
+        "options": {}
+      },
+      "id": "25686483-be49-549c-8b4f-7163ad60c805",
+      "name": "Merged with the existing lead",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1980,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'suppressed' }) }}",
+        "options": {}
+      },
+      "id": "8bdc9d78-3901-5da9-8a50-feb1928e5b45",
+      "name": "Not stored, opted out",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'rejected', issues: $json.body.issues ?? [], message: $json.body.message ?? 'The console refused the lead' }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "f53c1470-aff6-5db7-aba1-26720cc8b03f",
+      "name": "Refused",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1980,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Website form submitted": {
+      "main": [
+        [
+          {
+            "node": "Read the signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the signature": {
+      "main": [
+        [
+          {
+            "node": "Compute the expected signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute the expected signature": {
+      "main": [
+        [
+          {
+            "node": "Signed and recent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed and recent?": {
+      "main": [
+        [
+          {
+            "node": "Map the form fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log the refused form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log the refused form": {
+      "main": [
+        [
+          {
+            "node": "Refuse the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map the form fields": {
+      "main": [
+        [
+          {
+            "node": "Validate and clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV row from an authorised list": {
+      "main": [
+        [
+          {
+            "node": "Map the import row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map the import row": {
+      "main": [
+        [
+          {
+            "node": "Validate and clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and clean": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Store or merge the lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store or merge the lead": {
+      "main": [
+        [
+          {
+            "node": "What happened?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What happened?": {
+      "main": [
+        [
+          {
+            "node": "Prepare the enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merged with the existing lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not stored, opted out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the enrichment": {
+      "main": [
+        [
+          {
+            "node": "Start the enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start the enrichment": {
+      "main": [
+        [
+          {
+            "node": "Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "leadAlerts000000"
+  },
+  "pinData": {}
+}
