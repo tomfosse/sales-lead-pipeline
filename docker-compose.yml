@@ -20,6 +20,9 @@ services:
     build: ./app
     environment:
       DATABASE_URL: postgres://leads:${POSTGRES_PASSWORD}@postgres:5432/leads
+      AUTOMATION_WEBHOOK_URL: http://n8n:5678/webhook
+      IMPORT_TOKEN: ${IMPORT_TOKEN}
+      IMPORT_WEBHOOK_TOKEN: ${IMPORT_WEBHOOK_TOKEN}
       ENRICHMENT_CACHE_DAYS: ${ENRICHMENT_CACHE_DAYS:-30}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
@@ -36,6 +39,7 @@ services:
     entrypoint: ["/bin/sh", "/bootstrap/bootstrap.sh"]
     environment:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      IMPORT_WEBHOOK_TOKEN: ${IMPORT_WEBHOOK_TOKEN}
       FORM_SIGNING_SECRET: ${FORM_SIGNING_SECRET}
       LEADS_API_URL: http://app:3000
       LEADS_PUBLIC_URL: ${PUBLIC_URL}

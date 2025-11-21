@@ -9,5 +9,8 @@ function readEnv(name: string): string {
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   databaseUrl: readEnv("DATABASE_URL"),
+  automationWebhookUrl: readEnv("AUTOMATION_WEBHOOK_URL").replace(/\/$/, ""),
+  importToken: readEnv("IMPORT_TOKEN"),
+  importWebhookToken: readEnv("IMPORT_WEBHOOK_TOKEN"),
   enrichmentCacheDays: Number(process.env.ENRICHMENT_CACHE_DAYS ?? 30),
 };
