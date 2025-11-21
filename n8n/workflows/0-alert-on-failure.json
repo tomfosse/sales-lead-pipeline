@@ -1,0 +1,132 @@
+{
+  "id": "leadAlerts000000",
+  "name": "Leads · 0. Alert on failure",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Alert on failure\nEvery lead workflow points here. The alert names the workflow and the node, never the lead's personal data, and the failure is logged in the console.",
+        "height": 150,
+        "width": 760,
+        "color": 7
+      },
+      "id": "9da54e6e-a411-5e7a-87ca-a6a45b6d1f4c",
+      "name": "Note alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b7656954-38b5-5d69-a460-ee70496cc5b3",
+      "name": "A workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const failure = $json;\nconst message = String(failure.execution?.error?.message ?? 'Unknown error').replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').slice(0, 200);\nreturn [{\n  json: {\n    workflow: failure.workflow?.name ?? 'Unknown workflow',\n    node: failure.execution?.lastNodeExecuted ?? 'unknown node',\n    message,\n    executionUrl: failure.execution?.url ?? '',\n  },\n}];\n"
+      },
+      "id": "74b5199d-1147-51b3-805c-7cd703099fd7",
+      "name": "Describe the failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/events",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: 'alert-on-failure', step: `${$json.workflow} failed at ${$json.node}`, outcome: 'failed', detail: $json.message }) }}"
+      },
+      "id": "c6386a1c-7508-5df2-bc8c-d3a00ff83095",
+      "name": "Log it in the console",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SALES_SENDER }}",
+        "toEmail": "={{ $env.OPS_EMAIL }}",
+        "subject": "=Lead pipeline failure: {{ $('Describe the failure').item.json.workflow }}",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.55; color: #1b2230; max-width: 640px;\">\n<div style=\"padding: 14px 20px; border-radius: 10px 10px 0 0; background: #b42318; color: #ffffff; font-size: 17px; font-weight: 600;\">A lead workflow failed</div>\n<div style=\"padding: 20px; border: 1px solid #e3e6ec; border-top: none; border-radius: 0 0 10px 10px;\">\n<p>{{ $('Describe the failure').item.json.workflow }} stopped at <strong>{{ $('Describe the failure').item.json.node }}</strong>.</p><p style=\"padding: 10px 14px; background: #fdecea; border-radius: 8px;\">{{ $('Describe the failure').item.json.message }}</p><p>Open the execution in n8n to replay it once the cause is fixed.</p>\n<p style=\"margin: 24px 0 8px;\"><a href=\"{{ $('Describe the failure').item.json.executionUrl }}\" style=\"display: inline-block; padding: 11px 20px; border-radius: 8px; background: #b42318; color: #ffffff; font-weight: 600; text-decoration: none;\">Open the execution</a></p>\n<p style=\"margin-top: 24px; color: #6b7385; font-size: 12px;\">Sent by the Kestrel Stock lead pipeline (n8n + Claude).</p>\n</div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "79a630e2-1612-5b6b-bed3-654be371bd64",
+      "name": "Email the ops team",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "mailpitSmtpLocal",
+          "name": "Outgoing mail (Mailpit)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "A workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Describe the failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe the failure": {
+      "main": [
+        [
+          {
+            "node": "Log it in the console",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log it in the console": {
+      "main": [
+        [
+          {
+            "node": "Email the ops team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}
