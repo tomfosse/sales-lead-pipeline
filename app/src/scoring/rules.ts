@@ -22,7 +22,7 @@ export const scoringRules = {
   },
   maturity: {
     decisionRolePoints: 10,
-    decisionRoleKeywords: ["ceo", "coo", "cfo", "founder", "co-founder", "owner", "director", "head of", "vp", "directeur", "directrice", "gérant", "gérante", "responsable", "président", "présidente"],
+    decisionRoleKeywords: ["ceo", "coo", "cfo", "founder", "co-founder", "fondateur", "fondatrice", "owner", "director", "head of", "vp", "directeur", "directrice", "gérant", "gérante", "responsable", "président", "présidente"],
     currentTool: { spreadsheets: 10, legacy_software: 10, none: 4, unknown: 0 },
   },
   tiers: { hot: 70, warm: 45 },
