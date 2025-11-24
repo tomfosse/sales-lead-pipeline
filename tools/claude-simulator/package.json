@@ -1,0 +1,10 @@
+{
+  "name": "claude-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stand-in for the Anthropic Messages API so the demo runs without an API key",
+  "scripts": {
+    "start": "node src/server.js"
+  }
+}
