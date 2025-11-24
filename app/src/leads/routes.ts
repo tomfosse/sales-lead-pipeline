@@ -113,6 +113,62 @@ leadsRouter.post("/:id/status", async (req, res) => {
   res.status(204).end();
 });
 
+leadsRouter.post("/:id/qualification", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = qualificationSchema.parse(req.body);
+  await inTransaction(async (client) => {
+    await client.query(
+      `update leads set ai_summary = $2, ai_category = $3, ai_timeline = $4, updated_at = now() where id = $1`,
+      [id, body.summary, body.category, body.timeline],
+    );
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-scoring",
+      step: "Need summarized by Claude",
+      outcome: "ok",
+      detail: `${body.category.replaceAll("_", " ")}, timeline ${body.timeline.replaceAll("_", " ")}, current tool ${body.currentTool.replaceAll("_", " ")}`,
+    });
+  });
+  res.status(204).end();
+});
+
+leadsRouter.post("/:id/score", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = scoreSchema.parse(req.body);
+  const lead = await inTransaction(async (client) => {
+    await client.query("delete from score_details where lead_id = $1 and rules_version = $2", [id, body.rulesVersion]);
+    for (const detail of body.details) {
+      await client.query(
+        `insert into score_details (lead_id, rules_version, criterion, points, max_points, reason)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [id, body.rulesVersion, detail.criterion, detail.points, detail.maxPoints, detail.reason],
+      );
+    }
+    const { rows } = await client.query(
+      `update leads set score = $2, tier = $3, rules_version = $4, owner_email = $5,
+              status = case when $3 = 'disqualified' then 'disqualified' else 'qualified' end,
+              qualified_at = now(), updated_at = now()
+        where id = $1
+        returning id, status, tier, score`,
+      [id, body.score, body.tier, body.rulesVersion, body.ownerEmail],
+    );
+    if (!rows[0]) {
+      throw new NotFoundError("lead");
+    }
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-scoring",
+      step: "Score computed",
+      outcome: "ok",
+      detail: `${body.score}/100, ${body.tier} (rules ${body.rulesVersion})`,
+    });
+    return rows[0];
+  });
+  res.json(lead);
+});
+
 export const eventsRouter = Router();
 
 eventsRouter.post("/", async (req, res) => {
