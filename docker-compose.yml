@@ -39,6 +39,9 @@ services:
     entrypoint: ["/bin/sh", "/bootstrap/bootstrap.sh"]
     environment:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_SIMULATOR_URL: http://claude-simulator:4010
+      CLAUDE_MODEL: ${CLAUDE_MODEL}
       HUBSPOT_ACCESS_TOKEN: ${HUBSPOT_ACCESS_TOKEN}
       ENRICHMENT_API_KEY: ${ENRICHMENT_API_KEY}
       IMPORT_WEBHOOK_TOKEN: ${IMPORT_WEBHOOK_TOKEN}
@@ -73,6 +76,8 @@ services:
         condition: service_healthy
       sandbox:
         condition: service_started
+      claude-simulator:
+        condition: service_started
 
   sandbox:
     build: ./sandbox
@@ -85,6 +90,11 @@ services:
       - sandbox-data:/data
     ports:
       - "127.0.0.1:${SANDBOX_PORT:-4030}:4030"
+
+  claude-simulator:
+    build: ./tools/claude-simulator
+    environment:
+      THINKING_TIME_MS: ${SIMULATOR_THINKING_TIME_MS:-900}
 
   mailpit:
     image: axllent/mailpit:v1.27
