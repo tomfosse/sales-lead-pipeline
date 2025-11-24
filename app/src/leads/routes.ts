@@ -38,6 +38,20 @@ leadsRouter.get("/", async (req, res) => {
   res.json({ leads: await listLeads(filters) });
 });
 
+leadsRouter.get("/enrichment-due", async (req, res) => {
+  const { force } = z.object({ force: z.enum(["true", "false"]).optional() }).parse(req.query);
+  const { rows } = await pool.query(
+    `select l.id as "leadId", l.correlation_id as "correlationId", c.id as "companyId", c.domain,
+            c.enrichment_attempts as attempts
+       from leads l join companies c on c.id = l.company_id
+      where l.status = 'enrichment_pending' and ($1 or c.next_enrichment_at <= now())
+      order by c.next_enrichment_at
+      limit 20`,
+    [force === "true"],
+  );
+  res.json({ due: rows });
+});
+
 leadsRouter.get("/:id", async (req, res) => {
   const { id } = idParam.parse(req.params);
   res.json(await getLead(id));
@@ -46,6 +60,40 @@ leadsRouter.get("/:id", async (req, res) => {
 leadsRouter.get("/:id/automation", async (req, res) => {
   const { id } = idParam.parse(req.params);
   res.json(await getLeadForAutomation(id));
+});
+
+leadsRouter.post("/:id/enrichment-failed", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = enrichmentFailureSchema.parse(req.body);
+  const result = await inTransaction(async (client) => {
+    const { rows } = await client.query<{ company_id: number | null }>("select company_id from leads where id = $1", [id]);
+    if (!rows[0]) {
+      throw new NotFoundError("lead");
+    }
+    const { rows: companies } = await client.query<{ enrichment_attempts: number }>(
+      `update companies set
+         enrichment_attempts = enrichment_attempts + 1,
+         enrichment_error = $2,
+         enrichment_status = case when $3 then 'partial' else 'failed' end,
+         next_enrichment_at = case when $3 then now() + make_interval(mins => 5 * power(2, enrichment_attempts)::int) else null end
+       where id = $1
+       returning enrichment_attempts`,
+      [rows[0].company_id, body.reason, body.retryable],
+    );
+    const attempts = companies[0]?.enrichment_attempts ?? 0;
+    const giveUp = !body.retryable || attempts >= 5;
+    await setLeadStatus(client, id, giveUp ? "needs_review" : "enrichment_pending");
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-enrichment",
+      step: "Enrichment provider",
+      outcome: giveUp ? "failed" : "retry",
+      detail: giveUp ? `${body.reason}. Moved to review after ${attempts} attempts` : `${body.reason}. Lead kept, retry #${attempts} scheduled`,
+    });
+    return { attempts, status: giveUp ? "needs_review" : "enrichment_pending" };
+  });
+  res.json(result);
 });
 
 leadsRouter.post("/:id/status", async (req, res) => {
