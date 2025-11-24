@@ -1,0 +1,656 @@
+{
+  "id": "leadEnrich000002",
+  "name": "Leads · 2. Enrich the company",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Enrich from an authorised provider\nEach attribute keeps its source and date. A missing attribute stays empty: the score never guesses.",
+        "height": 150,
+        "width": 900,
+        "color": 6
+      },
+      "id": "a133acb4-0da7-5617-a315-6a185ac20906",
+      "name": "Note enrich",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        380,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Bounded retries\n429 and 5xx are retried 3 times with the provider's Retry-After. After that the lead is kept as *enrichment pending* and workflow 6 tries again later with a growing delay.",
+        "height": 170,
+        "width": 980,
+        "color": 3
+      },
+      "id": "172e9b84-a60c-5c3d-9bb8-48bb97e31136",
+      "name": "Note retry",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "d8aa1ebe-a6e2-52b9-86a8-f7de14b545ae",
+      "name": "Enrichment requested",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "59db3182-7f59-5025-9757-a71ed95da421",
+              "leftValue": "={{ !!$json.companyId && String($json.needsEnrichment) === 'true' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a1e7f525-c2b3-59a1-9005-ebd86ba52d30",
+      "name": "Company to enrich?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/{{ $json.leadId }}/status",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'enriching', correlationId: $json.correlationId, workflow: 'lead-enrichment' }) }}"
+      },
+      "id": "00229de5-cc61-52d8-b5dd-e836b268ba1a",
+      "name": "Mark as enriching",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.LEADS_API_URL }}/api/companies/{{ $('Enrichment requested').first().json.companyId }}",
+        "options": {}
+      },
+      "id": "39792811-29f2-5e23-a14d-9087dfe47e3e",
+      "name": "Load the company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.ENRICHMENT_API_URL }}/v1/companies",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          },
+          "timeout": 10000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "domain",
+              "value": "={{ $('Load the company').first().json.domain }}"
+            }
+          ]
+        }
+      },
+      "id": "cf6d9a4e-689b-5e08-ba60-b6662b4e6307",
+      "name": "Ask the enrichment provider",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -140
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "firmoEnrichmentKey",
+          "name": "Firmo enrichment API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst attempt = $runIndex + 1;\nconst status = response.statusCode;\nif (status === 200) {\n  return [{ json: { kind: 'found', attempt, company: response.body } }];\n}\nif (status === 404) {\n  return [{ json: { kind: 'not_found', attempt } }];\n}\nif (!status || status === 429 || status >= 500) {\n  const retryAfter = Number(response.headers?.['retry-after'] ?? 0);\n  return [{\n    json: {\n      kind: attempt < 3 ? 'retry' : 'gave_up',\n      attempt,\n      waitSeconds: Math.min(Math.max(retryAfter, 2 * attempt), 10),\n      reason: status ? `Provider answered ${status}` : 'Provider did not answer in time',\n    },\n  }];\n}\nreturn [{ json: { kind: 'permanent', attempt, reason: `Provider refused the request (${status})` } }];\n"
+      },
+      "id": "e8721d3d-0a02-50f8-9217-9c657f9d51e4",
+      "name": "Read the provider answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "094616fa-3ee8-5479-bed6-76e9476c0a89",
+                    "leftValue": "={{ $json.kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "found"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Found"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "06eeddc5-8f4e-5506-9e8c-e205a909a445",
+                    "leftValue": "={{ $json.kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "not_found"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unknown domain"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e9fa0c37-1b4f-52f3-9f83-a5bfacf753ca",
+                    "leftValue": "={{ $json.kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "retry"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Try again"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dd2a87db-7147-59b0-9953-d3b54871bf5f",
+                    "leftValue": "={{ $json.kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "gave_up"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Still failing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "28ce0c49-ff2c-5aa2-8615-e77b455b843f",
+                    "leftValue": "={{ $json.kind }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "permanent"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Refused"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e9aebbf8-c88f-5222-9900-b518b6255932",
+      "name": "Provider answer",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1320,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const company = $json.company;\nconst retrievedAt = new Date().toISOString();\nconst source = `Firmo API (data as of ${company.as_of})`;\nconst attribute = (value) => ({ value: value ?? null, source, retrievedAt });\nreturn [{\n  json: {\n    status: company.industry && company.employee_count ? 'enriched' : 'partial',\n    name: company.legal_name,\n    attributes: {\n      sector: attribute(company.industry),\n      employees: attribute(company.employee_count),\n      city: attribute(company.headquarters?.city),\n      region: attribute(company.headquarters?.region),\n      country: attribute(company.headquarters?.country),\n    },\n    correlationId: $('Enrichment requested').first().json.correlationId,\n  },\n}];\n"
+      },
+      "id": "250dd4ab-7816-5e09-8a7b-de849a945493",
+      "name": "Keep each attribute with its source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/companies/{{ $('Enrichment requested').first().json.companyId }}/enrichment?leadId={{ $('Enrichment requested').first().json.leadId }}",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "851a6daf-2872-59bf-9978-cde4b8308fec",
+      "name": "Save the enrichment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/companies/{{ $('Enrichment requested').first().json.companyId }}/enrichment?leadId={{ $('Enrichment requested').first().json.leadId }}",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'not_found', attributes: {}, correlationId: $('Enrichment requested').first().json.correlationId }) }}"
+      },
+      "id": "506ee725-15fb-55d1-85c5-f24d8e9cff91",
+      "name": "Save an empty enrichment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.waitSeconds }}",
+        "unit": "seconds"
+      },
+      "id": "d367878e-3cee-51aa-b996-c2094452d9ff",
+      "name": "Wait before retrying",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        0
+      ],
+      "webhookId": "eacace4a-eb56-58f2-83e0-b160b97ed291"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/{{ $('Enrichment requested').first().json.leadId }}/enrichment-failed",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ reason: $json.reason, retryable: true, correlationId: $('Enrichment requested').first().json.correlationId }) }}"
+      },
+      "id": "a69ca14d-1092-577c-bc9b-aacd21fd2049",
+      "name": "Keep the lead for a later retry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/{{ $('Enrichment requested').first().json.leadId }}/enrichment-failed",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ reason: $json.reason, retryable: false, correlationId: $('Enrichment requested').first().json.correlationId }) }}"
+      },
+      "id": "86f4ea4f-a67b-5185-a13e-2bfadfcbd3d1",
+      "name": "Send the lead to review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/{{ $json.leadId }}/status",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'qualifying', correlationId: $json.correlationId, workflow: 'lead-enrichment', detail: $json.companyId ? 'Company enriched recently, cached data reused' : 'No company domain to enrich' }) }}"
+      },
+      "id": "5b4e1d5b-9732-5b2d-9480-f8a72b5d4572",
+      "name": "No enrichment needed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Enrichment requested').first().json;\nreturn [{ json: { leadId: request.leadId, correlationId: request.correlationId } }];\n"
+      },
+      "id": "3fd7445a-6d92-5637-bd45-5220b18818c7",
+      "name": "Hand over to scoring",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "leadScoring00003",
+          "mode": "list",
+          "cachedResultName": "Leads · 3. Qualify and score"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "0a3135f5-6bfb-5f8d-a6dd-3c382d29bb57",
+      "name": "Qualify and score",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        -180
+      ]
+    }
+  ],
+  "connections": {
+    "Enrichment requested": {
+      "main": [
+        [
+          {
+            "node": "Company to enrich?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company to enrich?": {
+      "main": [
+        [
+          {
+            "node": "Mark as enriching",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No enrichment needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as enriching": {
+      "main": [
+        [
+          {
+            "node": "Load the company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the company": {
+      "main": [
+        [
+          {
+            "node": "Ask the enrichment provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the enrichment provider": {
+      "main": [
+        [
+          {
+            "node": "Read the provider answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the provider answer": {
+      "main": [
+        [
+          {
+            "node": "Provider answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider answer": {
+      "main": [
+        [
+          {
+            "node": "Keep each attribute with its source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save an empty enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait before retrying",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep the lead for a later retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send the lead to review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait before retrying": {
+      "main": [
+        [
+          {
+            "node": "Ask the enrichment provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep each attribute with its source": {
+      "main": [
+        [
+          {
+            "node": "Save the enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the enrichment": {
+      "main": [
+        [
+          {
+            "node": "Hand over to scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save an empty enrichment": {
+      "main": [
+        [
+          {
+            "node": "Hand over to scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No enrichment needed": {
+      "main": [
+        [
+          {
+            "node": "Hand over to scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand over to scoring": {
+      "main": [
+        [
+          {
+            "node": "Qualify and score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "leadAlerts000000"
+  },
+  "pinData": {}
+}

@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { companiesRouter } from "./companies/routes.js";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { AutomationUnavailableError, ConflictError, NotFoundError, UnauthorizedError } from "./errors.js";
@@ -19,6 +20,7 @@ app.get("/health", async (_req, res) => {
 
 app.use("/api/leads", leadsRouter);
 app.use("/api/events", eventsRouter);
+app.use("/api/companies", companiesRouter);
 app.use("/api/scoring", scoringRouter);
 app.use("/api/suppressions", suppressionsRouter);
 app.use("/api/imports", importsRouter);

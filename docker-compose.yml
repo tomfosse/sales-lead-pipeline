@@ -39,8 +39,12 @@ services:
     entrypoint: ["/bin/sh", "/bootstrap/bootstrap.sh"]
     environment:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      HUBSPOT_ACCESS_TOKEN: ${HUBSPOT_ACCESS_TOKEN}
+      ENRICHMENT_API_KEY: ${ENRICHMENT_API_KEY}
       IMPORT_WEBHOOK_TOKEN: ${IMPORT_WEBHOOK_TOKEN}
       FORM_SIGNING_SECRET: ${FORM_SIGNING_SECRET}
+      HUBSPOT_API_URL: ${HUBSPOT_API_URL}
+      ENRICHMENT_API_URL: ${ENRICHMENT_API_URL}
       LEADS_API_URL: http://app:3000
       LEADS_PUBLIC_URL: ${PUBLIC_URL}
       SALES_SENDER: ${SALES_SENDER}
@@ -67,6 +71,20 @@ services:
     depends_on:
       app:
         condition: service_healthy
+      sandbox:
+        condition: service_started
+
+  sandbox:
+    build: ./sandbox
+    environment:
+      CRM_ACCESS_TOKEN: ${HUBSPOT_ACCESS_TOKEN}
+      ENRICHMENT_API_KEY: ${ENRICHMENT_API_KEY}
+      FORM_SIGNING_SECRET: ${FORM_SIGNING_SECRET}
+      FORM_WEBHOOK_URL: http://n8n:5678/webhook/lead-form
+    volumes:
+      - sandbox-data:/data
+    ports:
+      - "127.0.0.1:${SANDBOX_PORT:-4030}:4030"
 
   mailpit:
     image: axllent/mailpit:v1.27
@@ -79,3 +97,4 @@ services:
 volumes:
   leads-data:
   n8n-data:
+  sandbox-data:

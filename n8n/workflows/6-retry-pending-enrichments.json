@@ -1,0 +1,167 @@
+{
+  "id": "leadRetry0000006",
+  "name": "Leads · 6. Retry pending enrichments",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Controlled resumption\nLeads kept as *enrichment pending* come back when their next attempt is due (5, 10, 20, 40 minutes, then review). Leads scored but still not in the CRM after 5 minutes (HubSpot rate limit or outage) are synced again.",
+        "height": 150,
+        "width": 900,
+        "color": 3
+      },
+      "id": "79814599-da17-5c10-b97a-010ca30f0a64",
+      "name": "Note retry",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "id": "f4053128-8fc0-50db-a088-7c1edf0cff49",
+      "name": "Every 10 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/enrichment-due{{ $json.body?.force ? '?force=true' : '' }}",
+        "options": {}
+      },
+      "id": "238300ab-b687-5934-8f7b-eefedabd300c",
+      "name": "Leads due for a retry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "due",
+        "options": {}
+      },
+      "id": "5319cecd-b5f9-546f-a61e-0d6442e55c59",
+      "name": "One lead at a time",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    leadId: item.json.leadId,\n    companyId: item.json.companyId,\n    needsEnrichment: true,\n    correlationId: item.json.correlationId,\n  },\n}));\n"
+      },
+      "id": "1e316e8d-11bc-5eff-a66c-e7c27697e542",
+      "name": "Prepare the retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "leadEnrich000002",
+          "mode": "list",
+          "cachedResultName": "Leads · 2. Enrich the company"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "99a3c99b-21ae-593b-b26c-95c1f8a594a4",
+      "name": "Enrich the company again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every 10 minutes": {
+      "main": [
+        [
+          {
+            "node": "Leads due for a retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads due for a retry": {
+      "main": [
+        [
+          {
+            "node": "One lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One lead at a time": {
+      "main": [
+        [
+          {
+            "node": "Prepare the retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the retry": {
+      "main": [
+        [
+          {
+            "node": "Enrich the company again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "leadAlerts000000"
+  },
+  "pinData": {}
+}
