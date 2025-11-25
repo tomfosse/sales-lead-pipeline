@@ -169,6 +169,35 @@ leadsRouter.post("/:id/score", async (req, res) => {
   res.json(lead);
 });
 
+leadsRouter.post("/:id/crm", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = crmSchema.parse(req.body);
+  await inTransaction(async (client) => {
+    const { rows } = await client.query<{ company_id: number | null }>(
+      `update leads set crm_contact_id = $2, crm_deal_id = coalesce(crm_deal_id, $3), status = 'synced',
+              synced_at = now(), updated_at = now()
+        where id = $1
+        returning company_id`,
+      [id, body.contactId, body.dealId],
+    );
+    if (!rows[0]) {
+      throw new NotFoundError("lead");
+    }
+    if (rows[0].company_id && body.companyId) {
+      await client.query("update companies set crm_id = $2 where id = $1", [rows[0].company_id, body.companyId]);
+    }
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "crm-sync",
+      step: "HubSpot records saved",
+      outcome: "ok",
+      detail: `Contact ${body.contactId}${body.companyId ? `, company ${body.companyId}` : ""}${body.dealId ? `, deal ${body.dealId}` : ", no deal"}`,
+    });
+  });
+  res.status(204).end();
+});
+
 export const eventsRouter = Router();
 
 eventsRouter.post("/", async (req, res) => {
