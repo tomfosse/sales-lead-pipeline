@@ -198,6 +198,54 @@ leadsRouter.post("/:id/crm", async (req, res) => {
   res.status(204).end();
 });
 
+leadsRouter.post("/:id/drafts", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = draftSchema.parse(req.body);
+  const draft = await inTransaction(async (client) => {
+    const { rows: leads } = await client.query<{ email: string }>("select email from leads where id = $1 for update", [id]);
+    if (!leads[0]) {
+      throw new NotFoundError("lead");
+    }
+    const { rows } = await client.query(
+      `insert into outreach_drafts (lead_id, subject, body, owner_email, model)
+       values ($1, $2, $3, $4, $5)
+       returning id, subject, owner_email as "ownerEmail", created_at as "createdAt"`,
+      [id, body.subject, body.body, body.ownerEmail, body.model],
+    );
+    await client.query(`update leads set status = 'drafted', updated_at = now() where id = $1`, [id]);
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-draft-review",
+      step: "Draft ready for the sales rep",
+      outcome: "ok",
+      detail: `Assigned to ${body.ownerEmail}`,
+    });
+    return rows[0];
+  });
+  res.status(201).json(draft);
+});
+
+leadsRouter.put("/:id/follow-up-task", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = followUpTaskSchema.parse(req.body);
+  await inTransaction(async (client) => {
+    const { rowCount } = await client.query("update leads set crm_task_id = $2, updated_at = now() where id = $1", [id, body.taskId]);
+    if (!rowCount) {
+      throw new NotFoundError("lead");
+    }
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-draft-review",
+      step: "Follow-up task in HubSpot",
+      outcome: "ok",
+      detail: `Task ${body.taskId} due ${new Date(body.dueAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })}`,
+    });
+  });
+  res.status(204).end();
+});
+
 export const eventsRouter = Router();
 
 eventsRouter.post("/", async (req, res) => {
