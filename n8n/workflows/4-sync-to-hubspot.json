@@ -111,6 +111,9 @@
         660,
         -20
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -184,6 +187,9 @@
         1320,
         -160
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -210,6 +216,9 @@
         1540,
         -160
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -262,6 +271,9 @@
         1980,
         -20
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -304,7 +316,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const response = $json;\nif (response.statusCode < 300) {\n  return [{ json: { contactId: response.body.id, conflict: false } }];\n}\nconst existing = String(response.body?.message ?? '').match(/Existing ID: (\\d+)/);\nif (response.statusCode === 409 && existing) {\n  return [{ json: { contactId: existing[1], conflict: true } }];\n}\nthrow new Error(`HubSpot refused the contact (${response.statusCode} ${response.body?.category ?? 'unknown error'})`);\n"
+        "jsCode": "const response = $json;\nif (response.statusCode < 300) {\n  return [{ json: { contactId: response.body.id, conflict: false } }];\n}\nconst existing = String(response.body?.message ?? '').match(/Existing ID: (\\d+)/);\nif (response.statusCode === 409 && existing) {\n  return [{ json: { contactId: existing[1], conflict: true } }];\n}\nif (response.statusCode === 429) {\n  throw new Error('HubSpot rate limit reached: the lead stays qualified and is synced again by workflow 6');\n}\nthrow new Error(`HubSpot refused the contact (${response.statusCode} ${response.body?.category ?? 'unknown error'})`);\n"
       },
       "id": "892a4d86-d508-50d2-b00c-90eb5e6679aa",
       "name": "Contact id",
@@ -368,6 +380,9 @@
         2860,
         -160
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -425,6 +440,9 @@
         3300,
         -160
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -485,6 +503,9 @@
         3740,
         -160
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
@@ -545,6 +566,9 @@
         4180,
         -300
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "hubspotPrivateApp",
