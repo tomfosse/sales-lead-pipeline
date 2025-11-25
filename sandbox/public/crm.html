@@ -67,7 +67,7 @@
         deals: [
           ["Deal", (r) => escape(r.properties.dealname)],
           ["Stage", (r) => escape(r.properties.dealstage)],
-          ["Amount", (r) => (r.properties.amount ? `${Number(r.properties.amount).toLocaleString("fr-FR")} €` : "")],
+          ["Pipeline", (r) => escape(r.properties.pipeline)],
           ["Owner", (r) => escape(r.owner)],
           ["Lead", (r) => `#${escape(r.properties.kestrel_lead_id)}`],
           ["Created", (r) => date(r.createdAt)],
