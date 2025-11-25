@@ -52,6 +52,20 @@ leadsRouter.get("/enrichment-due", async (req, res) => {
   res.json({ due: rows });
 });
 
+leadsRouter.get("/sync-due", async (req, res) => {
+  const { force } = z.object({ force: z.enum(["true", "false"]).optional() }).parse(req.query);
+  const { rows } = await pool.query(
+    `select id as "leadId", correlation_id as "correlationId"
+       from leads
+      where status = 'qualified' and tier in ('hot', 'warm', 'cold')
+        and ($1 or updated_at <= now() - interval '5 minutes')
+      order by updated_at
+      limit 20`,
+    [force === "true"],
+  );
+  res.json({ due: rows });
+});
+
 leadsRouter.get("/:id", async (req, res) => {
   const { id } = idParam.parse(req.params);
   res.json(await getLead(id));
@@ -193,6 +207,57 @@ leadsRouter.post("/:id/crm", async (req, res) => {
       step: "HubSpot records saved",
       outcome: "ok",
       detail: `Contact ${body.contactId}${body.companyId ? `, company ${body.companyId}` : ""}${body.dealId ? `, deal ${body.dealId}` : ", no deal"}`,
+    });
+  });
+  res.status(204).end();
+});
+
+leadsRouter.post("/:id/drafts", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = draftSchema.parse(req.body);
+  const draft = await inTransaction(async (client) => {
+    const { rows: leads } = await client.query<{ email: string }>("select email from leads where id = $1 for update", [id]);
+    if (!leads[0]) {
+      throw new NotFoundError("lead");
+    }
+    if (await findSuppression(client, leads[0].email)) {
+      throw new ConflictError("lead_suppressed", "This contact is on the suppression list");
+    }
+    const { rows } = await client.query(
+      `insert into outreach_drafts (lead_id, subject, body, owner_email, model)
+       values ($1, $2, $3, $4, $5)
+       returning id, subject, owner_email as "ownerEmail", created_at as "createdAt"`,
+      [id, body.subject, body.body, body.ownerEmail, body.model],
+    );
+    await client.query(`update leads set status = 'drafted', updated_at = now() where id = $1`, [id]);
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-draft-review",
+      step: "Draft ready for the sales rep",
+      outcome: "ok",
+      detail: `Assigned to ${body.ownerEmail}`,
+    });
+    return rows[0];
+  });
+  res.status(201).json(draft);
+});
+
+leadsRouter.put("/:id/follow-up-task", async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const body = followUpTaskSchema.parse(req.body);
+  await inTransaction(async (client) => {
+    const { rowCount } = await client.query("update leads set crm_task_id = $2, updated_at = now() where id = $1", [id, body.taskId]);
+    if (!rowCount) {
+      throw new NotFoundError("lead");
+    }
+    await recordEvent(client, {
+      leadId: id,
+      correlationId: body.correlationId,
+      workflow: "lead-draft-review",
+      step: "Follow-up task in HubSpot",
+      outcome: "ok",
+      detail: `Task ${body.taskId} due ${new Date(body.dueAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })}`,
     });
   });
   res.status(204).end();

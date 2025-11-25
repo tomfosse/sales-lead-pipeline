@@ -41,6 +41,30 @@
     },
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-enrichment-retry",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "32e0a325-ee69-523d-9fc8-2b6de9b5d6a6",
+      "name": "Retry now (ops)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        180
+      ],
+      "webhookId": "8e2b5c1d-4f7a-4d93-b0e6-3c9a1f5d7e28",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "leadImportToken01",
+          "name": "Lead import token"
+        }
+      }
+    },
+    {
+      "parameters": {
         "url": "={{ $env.LEADS_API_URL }}/api/leads/enrichment-due{{ $json.body?.force ? '?force=true' : '' }}",
         "options": {}
       },
@@ -109,14 +133,93 @@
         880,
         0
       ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/sync-due{{ $json.body?.force ? '?force=true' : '' }}",
+        "options": {}
+      },
+      "id": "e804461a-0d33-57a9-bd9d-dc376c613b1a",
+      "name": "Leads stuck before the CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "due",
+        "options": {}
+      },
+      "id": "80ed3e59-cd47-5e8a-90d1-19f244b0d4bd",
+      "name": "One stuck lead at a time",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "leadCrmSync00004",
+          "mode": "list",
+          "cachedResultName": "Leads · 4. Sync to HubSpot"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "df76216b-0577-5143-86bc-6b7ca3648688",
+      "name": "Sync to HubSpot again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        340
+      ]
     }
   ],
   "connections": {
+    "Retry now (ops)": {
+      "main": [
+        [
+          {
+            "node": "Leads due for a retry",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leads stuck before the CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Every 10 minutes": {
       "main": [
         [
           {
             "node": "Leads due for a retry",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leads stuck before the CRM",
             "type": "main",
             "index": 0
           }
@@ -150,6 +253,28 @@
         [
           {
             "node": "Enrich the company again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads stuck before the CRM": {
+      "main": [
+        [
+          {
+            "node": "One stuck lead at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One stuck lead at a time": {
+      "main": [
+        [
+          {
+            "node": "Sync to HubSpot again",
             "type": "main",
             "index": 0
           }
