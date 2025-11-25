@@ -1,0 +1,983 @@
+{
+  "id": "leadCrmSync00004",
+  "name": "Leads · 4. Sync to HubSpot",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Search, then create or update\nCompanies are matched on their domain and contacts on their email, so a lead synced twice never creates a second record. A 409 from HubSpot means someone created it meanwhile: it is updated instead.",
+        "height": 170,
+        "width": 1460,
+        "color": 6
+      },
+      "id": "17f66005-d7da-5e7e-a7a5-8407a8923a59",
+      "name": "Note upsert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        380,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Deal only for hot leads\nThe deal carries the lead id and is looked up before being created: replaying the workflow never opens a second deal.",
+        "height": 170,
+        "width": 1000,
+        "color": 4
+      },
+      "id": "881806c3-b5a9-5596-8231-5a31208b1677",
+      "name": "Note deal",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "2eb9447f-b5da-56ce-b5b1-3a6ba46300de",
+      "name": "Lead to sync",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/{{ $json.leadId }}/automation",
+        "options": {}
+      },
+      "id": "725e355c-5bcd-52d5-86fd-151e366f127c",
+      "name": "Load the lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b7b7f86c-9992-5bfb-9753-d42e97494f45",
+              "leftValue": "={{ !$json.suppressed && $json.status !== 'suppressed' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3fc3b154-0a3b-5c8b-98fe-db59f9c13f99",
+      "name": "Still allowed to contact?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/owners",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "55028090-830f-5144-b0e5-3e94b016cd51",
+      "name": "List the CRM owners",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Load the lead').first().json;\nconst owner = ($json.results ?? []).find((candidate) => candidate.email === lead.ownerEmail);\nconst company = lead.company;\nconst enrichment = company?.attributes?.sector;\nreturn [{\n  json: {\n    leadId: lead.id,\n    correlationId: lead.correlationId,\n    tier: lead.tier,\n    ownerId: owner?.id ?? '',\n    hasCompany: Boolean(company),\n    companyDomain: company?.domain ?? null,\n    companyProperties: company ? {\n      name: company.name,\n      domain: company.domain,\n      industry: company.sector ?? '',\n      numberofemployees: company.employees ?? '',\n      city: company.city ?? '',\n      state: company.region ?? '',\n      country: company.country ?? '',\n      kestrel_enrichment_source: enrichment ? `${enrichment.source}, retrieved ${enrichment.retrievedAt.slice(0, 10)}` : 'not enriched',\n    } : null,\n    contactProperties: {\n      email: lead.email,\n      firstname: lead.firstName,\n      lastname: lead.lastName,\n      jobtitle: lead.jobTitle ?? '',\n      phone: lead.phone ?? '',\n      lifecyclestage: lead.tier === 'hot' ? 'salesqualifiedlead' : 'lead',\n      hubspot_owner_id: owner?.id ?? '',\n      kestrel_lead_id: String(lead.id),\n      kestrel_score: String(lead.score),\n      kestrel_tier: lead.tier,\n      kestrel_source: lead.source === 'website_form' ? 'Website form' : 'Authorised list import',\n      kestrel_summary: lead.aiSummary ?? '',\n      kestrel_reasons: (lead.scoreDetails ?? []).map((detail) => `${detail.criterion} ${detail.points}/${detail.maxPoints}: ${detail.reason}`).join('\\n'),\n      kestrel_rules_version: lead.rulesVersion ?? '',\n    },\n    dealProperties: {\n      dealname: `${company?.name ?? `${lead.firstName} ${lead.lastName}`} · Kestrel Stock`,\n      dealstage: 'appointmentscheduled',\n      pipeline: 'default',\n      hubspot_owner_id: owner?.id ?? '',\n      kestrel_lead_id: String(lead.id),\n    },\n  },\n}];\n"
+      },
+      "id": "3c3709bb-d942-5379-ac57-5691e024c37f",
+      "name": "Build the HubSpot records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "def59193-7f07-5c71-8fff-99c26f3873a8",
+              "leftValue": "={{ $json.hasCompany }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8976b887-1931-5595-9d87-aedb7bc4eae0",
+      "name": "Has a company?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/companies/search",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'domain', operator: 'EQ', value: $json.companyDomain }] }], limit: 1 }) }}"
+      },
+      "id": "67034af0-fc87-593f-80c4-b49721449f80",
+      "name": "Search the company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.total ? 'PATCH' : 'POST' }}",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/companies{{ $json.total ? '/' + $json.results[0].id : '' }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $('Build the HubSpot records').first().json.companyProperties }) }}"
+      },
+      "id": "8370d50c-20be-5f1d-8b29-dadb3c18126b",
+      "name": "Create or update the company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { companyId: $json.id } }];\n"
+      },
+      "id": "b8a31ead-a800-5a5a-b6e6-f11337fc990d",
+      "name": "Company id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { companyId: null } }];\n"
+      },
+      "id": "2f3e36cb-ceef-5db4-a395-bc458d3d69d8",
+      "name": "No company",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/contacts/search",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'email', operator: 'EQ', value: $('Build the HubSpot records').first().json.contactProperties.email }] }], limit: 1 }) }}"
+      },
+      "id": "59d11589-47df-5c8d-a28d-0d9df538339a",
+      "name": "Search the contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.total ? 'PATCH' : 'POST' }}",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/contacts{{ $json.total ? '/' + $json.results[0].id : '' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $('Build the HubSpot records').first().json.contactProperties }) }}"
+      },
+      "id": "4d7bda28-a541-54d0-84f1-a746d79cccdf",
+      "name": "Create or update the contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        -20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $json;\nif (response.statusCode < 300) {\n  return [{ json: { contactId: response.body.id, conflict: false } }];\n}\nconst existing = String(response.body?.message ?? '').match(/Existing ID: (\\d+)/);\nif (response.statusCode === 409 && existing) {\n  return [{ json: { contactId: existing[1], conflict: true } }];\n}\nthrow new Error(`HubSpot refused the contact (${response.statusCode} ${response.body?.category ?? 'unknown error'})`);\n"
+      },
+      "id": "892a4d86-d508-50d2-b00c-90eb5e6679aa",
+      "name": "Contact id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "618c816a-b94a-577e-9c89-63301f83a44a",
+              "leftValue": "={{ $json.conflict }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b93460ee-4bcc-505e-8a17-05dc543c78a7",
+      "name": "Created meanwhile?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/contacts/{{ $json.contactId }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: $('Build the HubSpot records').first().json.contactProperties }) }}"
+      },
+      "id": "1bb95b78-8020-51bd-8916-1d57187f795b",
+      "name": "Update the existing contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        -160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "caa1127e-0ea3-5478-a891-4c8f4da7f809",
+              "leftValue": "={{ !!($('Company id').isExecuted && $('Company id').first().json.companyId) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3ce9dc64-9de3-5c40-a57a-99be63468428",
+      "name": "Link to a company?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v4/objects/contacts/{{ $('Contact id').first().json.contactId }}/associations/default/companies/{{ $('Company id').first().json.companyId }}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "id": "e25c8534-144a-5080-88b9-93d4a410e131",
+      "name": "Link contact and company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        -160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "958ea67c-a058-58ce-b41c-1fcff3647dda",
+              "leftValue": "={{ $('Build the HubSpot records').first().json.tier }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "hot"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7096308a-8657-5db5-84b3-14b96a98d302",
+      "name": "Hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3520,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/deals/search",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'kestrel_lead_id', operator: 'EQ', value: String($('Build the HubSpot records').first().json.leadId) }] }], limit: 1 }) }}"
+      },
+      "id": "2c56d5d7-918a-5b99-92c2-e2edc12203dd",
+      "name": "Search a deal for this lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        -160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7ce7480e-66cb-5ae0-b2ce-6f3adc08ee46",
+              "leftValue": "={{ $json.total }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d906bfbd-6abd-59be-9cb3-5b8237715512",
+      "name": "No deal yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3960,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.HUBSPOT_API_URL }}/crm/v3/objects/deals",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  properties: $('Build the HubSpot records').first().json.dealProperties,\n  associations: [\n    { to: { id: $('Contact id').first().json.contactId, objectType: 'contacts' }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] },\n    ...($('Company id').isExecuted && $('Company id').first().json.companyId ? [{ to: { id: $('Company id').first().json.companyId, objectType: 'companies' }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 5 }] }] : []),\n  ],\n}) }}"
+      },
+      "id": "8b5c75cf-279c-5868-bdc2-8b14fcbd8b61",
+      "name": "Create the deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        -300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hubspotPrivateApp",
+          "name": "HubSpot private app (sandbox)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const built = $('Build the HubSpot records').first().json;\nconst companyId = $('Company id').isExecuted ? $('Company id').first().json.companyId : null;\nlet dealId = null;\nif ($('Create the deal').isExecuted) {\n  dealId = $('Create the deal').first().json.id;\n} else if ($('Search a deal for this lead').isExecuted) {\n  dealId = $('Search a deal for this lead').first().json.results?.[0]?.id ?? null;\n}\nreturn [{\n  json: {\n    leadId: built.leadId,\n    correlationId: built.correlationId,\n    tier: built.tier,\n    companyId,\n    contactId: $('Contact id').first().json.contactId,\n    dealId,\n  },\n}];\n"
+      },
+      "id": "0ebf0aaf-2689-5341-824f-f51cb7a22ce1",
+      "name": "Collect the CRM ids",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/{{ $json.leadId }}/crm",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companyId: $json.companyId, contactId: $json.contactId, dealId: $json.dealId, correlationId: $json.correlationId }) }}"
+      },
+      "id": "f2a60e7e-73a7-5217-b92b-9eb8d82be112",
+      "name": "Save the CRM ids",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4620,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3e4a9b77-e3b2-513d-8bbb-bafe119a8a3d",
+              "leftValue": "={{ $('Collect the CRM ids').first().json.tier }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "rightValue": "cold"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b2284f8c-5fd5-5ae8-a2b8-b94b38bdb8ee",
+      "name": "Worth a draft?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4840,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ids = $('Collect the CRM ids').first().json;\nreturn [{ json: { leadId: ids.leadId, correlationId: ids.correlationId } }];\n"
+      },
+      "id": "08e442d2-ac60-561c-9ccd-0effedfa5a5e",
+      "name": "Hand over to drafting",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5060,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "leadDrafts000005",
+          "mode": "list",
+          "cachedResultName": "Leads · 5. Draft, assign and notify"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "e58b73bc-c719-5c4e-979f-b3604da42d72",
+      "name": "Draft, assign and notify",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5280,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "Lead to sync": {
+      "main": [
+        [
+          {
+            "node": "Load the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the lead": {
+      "main": [
+        [
+          {
+            "node": "Still allowed to contact?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still allowed to contact?": {
+      "main": [
+        [
+          {
+            "node": "List the CRM owners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List the CRM owners": {
+      "main": [
+        [
+          {
+            "node": "Build the HubSpot records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the HubSpot records": {
+      "main": [
+        [
+          {
+            "node": "Has a company?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a company?": {
+      "main": [
+        [
+          {
+            "node": "Search the company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the company": {
+      "main": [
+        [
+          {
+            "node": "Create or update the company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update the company": {
+      "main": [
+        [
+          {
+            "node": "Company id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company id": {
+      "main": [
+        [
+          {
+            "node": "Search the contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No company": {
+      "main": [
+        [
+          {
+            "node": "Search the contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the contact": {
+      "main": [
+        [
+          {
+            "node": "Create or update the contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update the contact": {
+      "main": [
+        [
+          {
+            "node": "Contact id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact id": {
+      "main": [
+        [
+          {
+            "node": "Created meanwhile?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Created meanwhile?": {
+      "main": [
+        [
+          {
+            "node": "Update the existing contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Link to a company?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update the existing contact": {
+      "main": [
+        [
+          {
+            "node": "Link to a company?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link to a company?": {
+      "main": [
+        [
+          {
+            "node": "Link contact and company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hot lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link contact and company": {
+      "main": [
+        [
+          {
+            "node": "Hot lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot lead?": {
+      "main": [
+        [
+          {
+            "node": "Search a deal for this lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect the CRM ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search a deal for this lead": {
+      "main": [
+        [
+          {
+            "node": "No deal yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No deal yet?": {
+      "main": [
+        [
+          {
+            "node": "Create the deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect the CRM ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the deal": {
+      "main": [
+        [
+          {
+            "node": "Collect the CRM ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect the CRM ids": {
+      "main": [
+        [
+          {
+            "node": "Save the CRM ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the CRM ids": {
+      "main": [
+        [
+          {
+            "node": "Worth a draft?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worth a draft?": {
+      "main": [
+        [
+          {
+            "node": "Hand over to drafting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand over to drafting": {
+      "main": [
+        [
+          {
+            "node": "Draft, assign and notify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "leadAlerts000000"
+  },
+  "pinData": {}
+}
