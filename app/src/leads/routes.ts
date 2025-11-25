@@ -52,6 +52,20 @@ leadsRouter.get("/enrichment-due", async (req, res) => {
   res.json({ due: rows });
 });
 
+leadsRouter.get("/sync-due", async (req, res) => {
+  const { force } = z.object({ force: z.enum(["true", "false"]).optional() }).parse(req.query);
+  const { rows } = await pool.query(
+    `select id as "leadId", correlation_id as "correlationId"
+       from leads
+      where status = 'qualified' and tier in ('hot', 'warm', 'cold')
+        and ($1 or updated_at <= now() - interval '5 minutes')
+      order by updated_at
+      limit 20`,
+    [force === "true"],
+  );
+  res.json({ due: rows });
+});
+
 leadsRouter.get("/:id", async (req, res) => {
   const { id } = idParam.parse(req.params);
   res.json(await getLead(id));
