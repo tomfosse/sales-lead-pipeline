@@ -41,6 +41,30 @@
     },
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-enrichment-retry",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "32e0a325-ee69-523d-9fc8-2b6de9b5d6a6",
+      "name": "Retry now (ops)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        180
+      ],
+      "webhookId": "8e2b5c1d-4f7a-4d93-b0e6-3c9a1f5d7e28",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "leadImportToken01",
+          "name": "Lead import token"
+        }
+      }
+    },
+    {
+      "parameters": {
         "url": "={{ $env.LEADS_API_URL }}/api/leads/enrichment-due{{ $json.body?.force ? '?force=true' : '' }}",
         "options": {}
       },
@@ -112,6 +136,17 @@
     }
   ],
   "connections": {
+    "Retry now (ops)": {
+      "main": [
+        [
+          {
+            "node": "Leads due for a retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Every 10 minutes": {
       "main": [
         [
