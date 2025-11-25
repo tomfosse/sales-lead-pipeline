@@ -206,6 +206,9 @@ leadsRouter.post("/:id/drafts", async (req, res) => {
     if (!leads[0]) {
       throw new NotFoundError("lead");
     }
+    if (await findSuppression(client, leads[0].email)) {
+      throw new ConflictError("lead_suppressed", "This contact is on the suppression list");
+    }
     const { rows } = await client.query(
       `insert into outreach_drafts (lead_id, subject, body, owner_email, model)
        values ($1, $2, $3, $4, $5)
