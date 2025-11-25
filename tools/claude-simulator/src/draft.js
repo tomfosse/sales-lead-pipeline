@@ -4,24 +4,24 @@ function topicOf(message, language) {
   const french = language === "fr";
   if (/\b(warehouses|entrepôts|sites|cross-docking)\b/i.test(message)) {
     return french
-      ? { about: "le suivi du stock en temps réel sur vos différents sites", title: "Stock en temps réel sur vos sites" }
+      ? { about: "du suivi du stock en temps réel sur vos différents sites", title: "Stock en temps réel sur vos sites" }
       : { about: "real-time stock across your sites", title: "Real-time stock across your sites" };
   }
   if (/\b(ruptures?|stock-outs?)\b/i.test(message)) {
     return french
-      ? { about: "les ruptures de stock que vous rencontrez", title: "Vos ruptures de stock" }
+      ? { about: "des ruptures de stock que vous rencontrez", title: "Vos ruptures de stock" }
       : { about: "the stock-outs you are dealing with", title: "Your stock-outs" };
   }
   if (/\b(raw materials|matières premières|finished goods)\b/i.test(message)) {
     return french
-      ? { about: "le suivi des matières premières et des produits finis", title: "Matières premières et produits finis" }
+      ? { about: "du suivi des matières premières et des produits finis", title: "Matières premières et produits finis" }
       : { about: "tracking raw materials and finished goods", title: "Raw materials and finished goods" };
   }
   if (/\b(pricing|tarifs?|prix)\b/i.test(message)) {
-    return french ? { about: "nos tarifs", title: "Nos tarifs" } : { about: "our pricing", title: "Pricing" };
+    return french ? { about: "de nos tarifs", title: "Nos tarifs" } : { about: "our pricing", title: "Pricing" };
   }
   return french
-    ? { about: "la gestion de votre stock", title: "La gestion de votre stock" }
+    ? { about: "de la gestion de votre stock", title: "La gestion de votre stock" }
     : { about: "how you manage your stock", title: "Managing your stock" };
 }
 
@@ -38,7 +38,7 @@ export function writeDraft(prompt) {
       : "Si cela vous est utile, je peux vous envoyer un court cas client et convenir d'un échange quand le sujet sera d'actualité chez vous.";
     return {
       subject: `${company} · ${topic.title}`,
-      body: `Bonjour ${lead.firstName},\n\nMerci pour votre message au sujet de ${topic.about}. Plusieurs équipes comme la vôtre sont passées d'un suivi manuel à Kestrel Stock pour voir leur stock à jour, entrepôt par entrepôt, et anticiper les réapprovisionnements.\n\n${next}\n\nBien à vous,\n${owner}\nKestrel Stock`,
+      body: `Bonjour ${lead.firstName},\n\nMerci pour votre message au sujet ${topic.about}. Plusieurs équipes comme la vôtre sont passées d'un suivi manuel à Kestrel Stock pour voir leur stock à jour, entrepôt par entrepôt, et anticiper les réapprovisionnements.\n\n${next}\n\nBien à vous,\n${owner}\nKestrel Stock`,
     };
   }
   const next = hot
