@@ -1,0 +1,226 @@
+{
+  "id": "leadReport000007",
+  "name": "Leads · 7. Daily pipeline report",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily pipeline report\nEvery weekday at 8:00 the sales manager gets yesterday's figures: sources, tiers, duplicates merged, opt-outs blocked, enrichment failures and processing time.",
+        "height": 150,
+        "width": 1000,
+        "color": 6
+      },
+      "id": "3356def1-02e7-57da-9e54-53c5d7cb77d9",
+      "name": "Note report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "ebaa72a3-d8d7-5d92-9803-d8b63141c48f",
+      "name": "Weekdays at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-report",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "27e40e0b-4ef8-5ed3-9ce1-ed85e49d631e",
+      "name": "Send the report now",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "c4a1e3f7-2b8d-4f60-9e15-7a3d6b2c8f04",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "leadImportToken01",
+          "name": "Lead import token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });\nconst yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });\nreturn [{ json: { date: $json.body?.date ?? ($json.headers ? today : yesterday) } }];\n"
+      },
+      "id": "fa73f407-d46a-5bb2-8ecf-0b25c287d3fb",
+      "name": "Pick the day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.LEADS_API_URL }}/api/metrics/daily",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $json.date }}"
+            }
+          ]
+        }
+      },
+      "id": "e0521c1e-e1bb-50b4-84d2-74fb456d5b20",
+      "name": "Load the figures",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const knownNames = { 'helene.garnier': 'Hélène Garnier' };\nconst person = (email) => knownNames[email.split('@')[0]] ?? email.split('@')[0].split('.').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');\nconst { date, figures, topLeads } = $json;\nconst row = (label, value) => `<tr><td style=\"padding: 6px 16px 6px 0; color: #6b7385;\">${label}</td><td style=\"padding: 6px 0; font-weight: 600;\">${value}</td></tr>`;\nconst minutes = (seconds) => (seconds === null ? 'n/a' : seconds < 120 ? `${seconds} s` : `${Math.round(seconds / 60)} min`);\nconst leads = topLeads.length\n  ? `<ol style=\"padding-left: 18px;\">${topLeads.map((lead) => `<li><strong>${lead.name}</strong>, ${lead.company ?? 'no company'}: ${lead.score}/100, ${person(lead.ownerEmail)}</li>`).join('')}</ol>`\n  : '<p>No hot lead on this day.</p>';\nconst owners = figures.byOwner.map((owner) => `${person(owner.ownerEmail)}: ${owner.leads} ${owner.leads === 1 ? 'lead' : 'leads'}, ${owner.hot} hot`).join('<br>') || 'none';\nreturn [{\n  json: {\n    subject: `Lead pipeline, ${new Date(date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}: ${figures.received} leads, ${figures.hot} hot`,\n    html: `<table style=\"border-collapse: collapse;\">${[\n      row('Leads received', `${figures.received} (${figures.fromWebsite} website, ${figures.fromImports} imports)`),\n      row('Hot / warm / cold', `${figures.hot} / ${figures.warm} / ${figures.cold}`),\n      row('Disqualified', figures.disqualified),\n      row('Deals opened', figures.deals),\n      row('Duplicates merged', figures.duplicates),\n      row('Opt-outs blocked at intake', figures.suppressed),\n      row('Waiting on enrichment', figures.waitingOnEnrichment),\n      row('Failures', figures.failures),\n      row('Median time to the CRM', minutes(figures.medianProcessingSeconds)),\n      row('By owner', owners),\n    ].join('')}</table><p style=\"margin-top: 18px; font-weight: 600;\">Hottest leads</p>${leads}`,\n  },\n}];\n"
+      },
+      "id": "5d60abd5-bbf9-5c4a-84d0-359560db44f8",
+      "name": "Write the report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SALES_SENDER }}",
+        "toEmail": "={{ $env.SALES_MANAGER_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.55; color: #1b2230; max-width: 640px;\">\n<div style=\"padding: 14px 20px; border-radius: 10px 10px 0 0; background: #1b2230; color: #ffffff; font-size: 17px; font-weight: 600;\">Daily lead pipeline</div>\n<div style=\"padding: 20px; border: 1px solid #e3e6ec; border-top: none; border-radius: 0 0 10px 10px;\">\n{{ $json.html }}\n<p style=\"margin: 24px 0 8px;\"><a href=\"{{ $env.LEADS_PUBLIC_URL }}\" style=\"display: inline-block; padding: 11px 20px; border-radius: 8px; background: #1b2230; color: #ffffff; font-weight: 600; text-decoration: none;\">Open the console</a></p>\n<p style=\"margin-top: 24px; color: #6b7385; font-size: 12px;\">Sent by the Kestrel Stock lead pipeline (n8n + Claude).</p>\n</div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ddc7c760-9b87-5aea-acd3-92cb50017cd9",
+      "name": "Email the sales manager",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        100
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "mailpitSmtpLocal",
+          "name": "Outgoing mail (Mailpit)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/retention",
+        "options": {}
+      },
+      "id": "e1dd3a09-fb68-528f-94a0-d6d6413a00bf",
+      "name": "Anonymise expired leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "Weekdays at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Anonymise expired leads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pick the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the report now": {
+      "main": [
+        [
+          {
+            "node": "Pick the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the day": {
+      "main": [
+        [
+          {
+            "node": "Load the figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the figures": {
+      "main": [
+        [
+          {
+            "node": "Write the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the report": {
+      "main": [
+        [
+          {
+            "node": "Email the sales manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "leadAlerts000000"
+  },
+  "pinData": {}
+}

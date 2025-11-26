@@ -1,13 +1,18 @@
 import express, { type ErrorRequestHandler } from "express";
+import { fileURLToPath } from "node:url";
 import { ZodError } from "zod";
 import { companiesRouter } from "./companies/routes.js";
 import { config } from "./config.js";
 import { pool } from "./db.js";
+import { demoRouter } from "./demo/routes.js";
 import { AutomationUnavailableError, ConflictError, NotFoundError, UnauthorizedError } from "./errors.js";
 import { importsRouter } from "./imports/routes.js";
 import { eventsRouter, leadsRouter } from "./leads/routes.js";
+import { metricsRouter } from "./metrics/routes.js";
 import { scoringRouter } from "./scoring/routes.js";
 import { suppressionsRouter } from "./suppressions/routes.js";
+
+const publicDir = fileURLToPath(new URL("../public", import.meta.url));
 
 const app = express();
 
@@ -24,6 +29,10 @@ app.use("/api/companies", companiesRouter);
 app.use("/api/scoring", scoringRouter);
 app.use("/api/suppressions", suppressionsRouter);
 app.use("/api/imports", importsRouter);
+app.use("/api/metrics", metricsRouter);
+app.use("/api/demo", demoRouter);
+
+app.use(express.static(publicDir));
 
 const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {

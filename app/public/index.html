@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kestrel Stock · Lead console</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="demo-banner" id="links" hidden></div>
+    <aside class="sidebar">
+      <div class="brand">Kestrel<span>Stock</span><small>Lead console</small></div>
+      <nav id="views">
+        <a href="#leads" data-view="leads">Leads</a>
+        <a href="#activity" data-view="activity">Activity</a>
+        <a href="#suppressions" data-view="suppressions">Suppression list</a>
+        <a href="#imports" data-view="imports">Imports</a>
+        <a href="#try" data-view="try" class="try">Try the pipeline</a>
+      </nav>
+    </aside>
+
+    <main>
+      <section class="kpis" id="kpis"></section>
+
+      <section class="view" id="view-leads">
+        <div class="toolbar">
+          <div class="filters" id="tier-filters">
+            <button data-tier="" class="active">All</button>
+            <button data-tier="hot">Hot</button>
+            <button data-tier="warm">Warm</button>
+            <button data-tier="cold">Cold</button>
+            <button data-tier="disqualified">Disqualified</button>
+          </div>
+          <input id="search" type="search" placeholder="Search a name, email or company" />
+        </div>
+        <div class="split">
+          <div class="table-wrap"><table id="lead-table"></table></div>
+          <article class="detail" id="lead-detail"><p class="empty">Select a lead to see its score, sources and timeline.</p></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-activity" hidden>
+        <div class="toolbar">
+          <div class="filters" id="outcome-filters">
+            <button data-outcome="" class="active">Everything</button>
+            <button data-outcome="failed">Failures</button>
+            <button data-outcome="retry">Retries</button>
+            <button data-outcome="skipped">Skipped</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="event-table"></table></div>
+      </section>
+
+      <section class="view" id="view-suppressions" hidden>
+        <p class="intro">Contacts and domains that must never be prospected. They are refused at intake, and adding one discards any pending draft.</p>
+        <div class="table-wrap"><table id="suppression-table"></table></div>
+      </section>
+
+      <section class="view" id="view-imports" hidden>
+        <p class="intro">Authorised lists imported with the import token. Each valid row goes through the same n8n intake as the website form.</p>
+        <div class="table-wrap"><table id="import-table"></table></div>
+      </section>
+
+      <section class="view" id="view-try" hidden>
+        <p class="intro">Send a demo request as one of these visitors: the website signs it, n8n checks the signature, enriches the company, asks Claude to read the need, scores it with the rules and syncs it to the CRM sandbox.</p>
+        <div class="personas" id="personas"></div>
+        <div class="actions">
+          <div class="card">
+            <h3>Import a trade show list</h3>
+            <p>Twelve badge scans from the Supply Chain 2025 show, with a duplicate, an invalid email, an opted-out contact and a competitor.</p>
+            <button id="import-sample">Import the list</button>
+          </div>
+          <div class="card">
+            <h3>Enrichment provider outage</h3>
+            <p>Make the provider answer 503: new leads are kept as <em>enrichment pending</em> and retried later, nothing is lost.</p>
+            <button id="toggle-outage">Simulate an outage</button>
+          </div>
+        </div>
+        <div class="toast" id="toast" hidden></div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

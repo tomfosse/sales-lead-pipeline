@@ -1,0 +1,13 @@
+row_id,first_name,last_name,email,job_title,phone,company,website,country,consent,language,message
+SSC-0141,Paul,Garnier,paul.garnier@grossiste-bertin.fr,Directeur logistique,02 40 11 22 33,Grossiste Bertin,grossiste-bertin.fr,France,badge_scan,fr,"Visite du stand : deux entrepôts, inventaires tournants sur Excel, souhaite une démo avant fin janvier."
+SSC-0142,Léa,Morel,lea.morel@textile-nordique.fr,Responsable supply chain,,Textile Nordique,textile-nordique.fr,France,badge_scan,fr,"Intéressée par le picking mobile, projet prévu l'année prochaine."
+SSC-0143,Hugo,Bernard,hugo.bernard@logistique-alpine.fr,Head of operations,,Logistique Alpine,logistique-alpine.fr,France,badge_scan,en,"Cross-docking for three clients, current WMS is end of life, wants to decide this quarter."
+SSC-0144,Emma,Petit,emma.petit@studio-yoga-paris.fr,Gérante,,Studio Yoga Paris,studio-yoga-paris.fr,France,badge_scan,fr,"Passée au stand pour le jeu concours."
+SSC-0145,Lucas,Roux,lucas.roux@beaute-naturelle.fr,COO,06 55 43 21 09,Beauté Naturelle,beaute-naturelle.fr,France,badge_scan,en,"1,200 orders a week on Shopify, stock-outs on best sellers, spreadsheets everywhere."
+SSC-0146,Chloé,Lambert,chloe.lambert@hexa-industrie.fr,Purchasing officer,,Hexa Industrie,hexa-industrie.fr,France,badge_scan,en,"Collecting brochures for the purchasing team."
+SSC-0147,Marc,Vidal,marc.vidal@atelier-vidal.fr,Gérant,,Atelier Vidal,,France,badge_scan,fr,"Scanné au stand."
+SSC-0148,Sophie,Durand,sophie.durand@stockpilot.example,Account executive,,StockPilot,stockpilot.example,France,badge_scan,en,"Competitor visiting the booth."
+SSC-0149,Nicolas,Faure,nicolas.faure@outillage-pro.fr,Directeur des opérations,,Outillage Pro,outillage-pro.fr,France,badge_scan,fr,"Réappro manuel, ruptures fréquentes, budget validé pour un nouvel outil dès que possible."
+SSC-0150,Julie,Martin,julie.martin@,Responsable achats,,Quincaillerie Martin,,France,badge_scan,fr,"Email incomplet sur le badge."
+SSC-0151,Thomas,Leroy,thomas.leroy@vins-bordelais.fr,Fondateur,,Vins Bordelais,vins-bordelais.fr,France,badge_scan,fr,"Petit négoce, stock en cave suivi à la main, réfléchit pour l'an prochain."
+SSC-0141,Paul,Garnier,paul.garnier@grossiste-bertin.fr,Directeur logistique,02 40 11 22 33,Grossiste Bertin,grossiste-bertin.fr,France,badge_scan,fr,"Badge scanné une deuxième fois en fin de journée."

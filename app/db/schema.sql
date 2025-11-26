@@ -47,6 +47,7 @@ create table leads (
   received_at timestamptz not null,
   qualified_at timestamptz,
   synced_at timestamptz,
+  anonymised_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (source, source_id)
