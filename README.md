@@ -8,7 +8,7 @@ The lead qualification pipeline of a B2B software vendor: n8n collects website r
 
 [![n8n](https://img.shields.io/badge/n8n-1.110-ea4b71?style=flat-square&logo=n8n&logoColor=white)](https://n8n.io) [![Claude](https://img.shields.io/badge/Claude-Sonnet%204.5-d97757?style=flat-square&logo=anthropic&logoColor=white)](https://www.anthropic.com/claude) [![HubSpot](https://img.shields.io/badge/HubSpot-CRM%20API%20v3-ff7a59?style=flat-square&logo=hubspot&logoColor=white)](https://developers.hubspot.com/docs/api/crm/understanding-the-crm) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169e1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org) [![Docker](https://img.shields.io/badge/Docker-Compose-2496ed?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-[**Try the demo**](https://leads.freelance.tomfosse.com) · [Workflows](#the-n8n-workflows) · [Scoring](#an-explainable-score) · [Features](#features) · [Results](#acceptance-results) · [Installation](#installation)
+[**Try the demo**](https://leads.freelance.tomfosse.com) · [Watch the video (70 s)](docs/demo.mp4) · [Workflows](#the-n8n-workflows) · [Scoring](#an-explainable-score) · [Features](#features) · [Results](#acceptance-results) · [Installation](#installation)
 
 <br />
 
