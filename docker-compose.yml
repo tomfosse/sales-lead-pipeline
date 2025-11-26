@@ -24,6 +24,11 @@ services:
       IMPORT_TOKEN: ${IMPORT_TOKEN}
       IMPORT_WEBHOOK_TOKEN: ${IMPORT_WEBHOOK_TOKEN}
       ENRICHMENT_CACHE_DAYS: ${ENRICHMENT_CACHE_DAYS:-30}
+      DEMO_SANDBOX_URL: http://sandbox:4030
+      DEMO_CRM_URL: http://localhost:${SANDBOX_PORT:-4030}/crm/
+      DEMO_WEBSITE_URL: http://localhost:${SANDBOX_PORT:-4030}/website/
+      DEMO_MAILBOX_URL: http://localhost:${MAILPIT_PORT:-8025}
+      DEMO_WORKFLOWS_URL: http://localhost:${N8N_PORT:-5678}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:

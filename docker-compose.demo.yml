@@ -1,0 +1,17 @@
+services:
+  app:
+    environment:
+      DEMO_CRM_URL: /crm/
+      DEMO_WEBSITE_URL: /website/
+      DEMO_MAILBOX_URL: /mail/
+      DEMO_WORKFLOWS_URL: /n8n/
+
+  n8n:
+    environment:
+      N8N_PATH: /n8n/
+      N8N_EDITOR_BASE_URL: ${PUBLIC_URL}/n8n/
+      WEBHOOK_URL: ${PUBLIC_URL}/
+
+  mailpit:
+    environment:
+      MP_WEBROOT: mail
