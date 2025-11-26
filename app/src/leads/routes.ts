@@ -66,6 +66,36 @@ leadsRouter.get("/sync-due", async (req, res) => {
   res.json({ due: rows });
 });
 
+leadsRouter.post("/retention", async (_req, res) => {
+  const { rows } = await pool.query<{ id: string; correlation_id: string }>(
+    `update leads set
+       email = 'anonymised-' || id || '@invalid.example',
+       email_normalized = 'anonymised-' || id || '@invalid.example',
+       first_name = 'Anonymised',
+       last_name = 'lead',
+       job_title = null,
+       phone = null,
+       need = null,
+       ai_summary = null,
+       anonymised_at = now(),
+       updated_at = now()
+     where anonymised_at is null and received_at < now() - make_interval(days => $1)
+     returning id, correlation_id`,
+    [config.leadRetentionDays],
+  );
+  for (const lead of rows) {
+    await recordEvent(pool, {
+      leadId: Number(lead.id),
+      correlationId: lead.correlation_id,
+      workflow: "daily-metrics",
+      step: "Retention policy",
+      outcome: "ok",
+      detail: `Personal data removed after ${config.leadRetentionDays} days`,
+    });
+  }
+  res.json({ anonymised: rows.length, retentionDays: config.leadRetentionDays });
+});
+
 leadsRouter.get("/:id", async (req, res) => {
   const { id } = idParam.parse(req.params);
   res.json(await getLead(id));

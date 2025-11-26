@@ -137,12 +137,32 @@
           "name": "Outgoing mail (Mailpit)"
         }
       }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LEADS_API_URL }}/api/leads/retention",
+        "options": {}
+      },
+      "id": "e1dd3a09-fb68-528f-94a0-d6d6413a00bf",
+      "name": "Anonymise expired leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        -160
+      ]
     }
   ],
   "connections": {
     "Weekdays at 8:00": {
       "main": [
         [
+          {
+            "node": "Anonymise expired leads",
+            "type": "main",
+            "index": 0
+          },
           {
             "node": "Pick the day",
             "type": "main",
