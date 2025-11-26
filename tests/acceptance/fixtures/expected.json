@@ -1,0 +1,850 @@
+[
+  {
+    "rowId": "T06-030",
+    "email": "elodie.dupuis29@gmail.com",
+    "kind": "unique",
+    "expectedScore": 35,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-D02",
+    "email": "n.masson13@materiaux-provence.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-062",
+    "email": "l.hamon61@textile-nordique.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-060",
+    "email": "jerome.olivier59@gmail.com",
+    "kind": "unique",
+    "expectedScore": 10,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-065",
+    "email": "o.joly64@velos-cardinal.fr",
+    "kind": "unique",
+    "expectedScore": 100,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D07",
+    "email": "contact58@atelier-58-test.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-087",
+    "email": "l.carpentier86@quincaillerie-martin.fr",
+    "kind": "unique",
+    "expectedScore": 100,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-016",
+    "email": "p.fournier15@epicerie-fine-garnier.fr",
+    "kind": "unique",
+    "expectedScore": 45,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-078",
+    "email": "c.weber77@plastiques-normands.fr",
+    "kind": "unique",
+    "expectedScore": 92,
+    "expectedTier": "hot",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-056",
+    "email": "f.fournier55@coop-agri-loire.fr",
+    "kind": "unique",
+    "expectedScore": 62,
+    "expectedTier": "warm",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-007",
+    "email": "g.carpentier6@grossiste-bertin.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-054",
+    "email": "d.masson53@cabinet-roux-avocats.fr",
+    "kind": "unique",
+    "expectedScore": 58,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D06",
+    "email": "zoe.dupuis49@gmail.com",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-013",
+    "email": "m.etienne12@boutique-ceramique.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-015",
+    "email": "o.vasseur14@pharmadis-ouest.fr",
+    "kind": "unique",
+    "expectedScore": 55,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D10",
+    "email": "k.renaud85@cosmetiques-bio.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-074",
+    "email": "y.masson73@epices-du-monde.fr",
+    "kind": "unique",
+    "expectedScore": 85,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-071",
+    "email": "u.lemaire70@conseil-strategie.fr",
+    "kind": "unique",
+    "expectedScore": 30,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-031",
+    "email": "f.lemaire30@vins-bordelais.fr",
+    "kind": "unique",
+    "expectedScore": 33,
+    "expectedTier": "cold",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-008",
+    "email": "h.klein7@papeterie-moderne.fr",
+    "kind": "unique",
+    "expectedScore": 73,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-041",
+    "email": "p.arnaud40@cosmetiques-bio.fr",
+    "kind": "unique",
+    "expectedScore": 85,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-006",
+    "email": "f.renaud5@pieces-auto-sud.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-023",
+    "email": "w.perrin22@outillage-pro.fr",
+    "kind": "unique",
+    "expectedScore": 100,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-042",
+    "email": "q.hamon41@quincaillerie-martin.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-028",
+    "email": "c.klein27@jardins-et-cie.fr",
+    "kind": "unique",
+    "expectedScore": 95,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-014",
+    "email": "n.masson13@materiaux-provence.fr",
+    "kind": "unique",
+    "expectedScore": 35,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-020",
+    "email": "tiphaine.olivier19@gmail.com",
+    "kind": "unique",
+    "expectedScore": 10,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-077",
+    "email": "b.noel76@sofadesign.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D05",
+    "email": "p.arnaud40@cosmetiques-bio.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-047",
+    "email": "v.carpentier46@vertical-sport.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-002",
+    "email": "b.hamon1@vertical-sport.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-068",
+    "email": "r.klein67@outillage-pro.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-072",
+    "email": "v.tessier71@distrib-electro.fr",
+    "kind": "unique",
+    "expectedScore": 87,
+    "expectedTier": "hot",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-059",
+    "email": "contact58@atelier-58-test.fr",
+    "kind": "unique",
+    "expectedScore": 20,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-019",
+    "email": "contact18@atelier-18-test.fr",
+    "kind": "unique",
+    "expectedScore": 35,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-064",
+    "email": "n.blanc63@kidstore.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-061",
+    "email": "k.arnaud60@epicerie-fine-garnier.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-009",
+    "email": "contact8@atelier-8-test.fr",
+    "kind": "unique",
+    "expectedScore": 10,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-022",
+    "email": "v.hamon21@fromagerie-alpes.fr",
+    "kind": "unique",
+    "expectedScore": 45,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-051",
+    "email": "a.lemaire50@pieces-auto-sud.fr",
+    "kind": "unique",
+    "expectedScore": 35,
+    "expectedTier": "cold",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-039",
+    "email": "contact38@atelier-38-test.fr",
+    "kind": "unique",
+    "expectedScore": 45,
+    "expectedTier": "warm",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-003",
+    "email": "c.perrin2@brasserie-du-port.fr",
+    "kind": "unique",
+    "expectedScore": 35,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-032",
+    "email": "g.tessier31@sofadesign.fr",
+    "kind": "unique",
+    "expectedScore": 100,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-075",
+    "email": "z.vasseur74@cycle-express.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-017",
+    "email": "q.noel16@textile-nordique.fr",
+    "kind": "unique",
+    "expectedScore": 95,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-073",
+    "email": "w.etienne72@jardins-et-cie.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-058",
+    "email": "h.weber57@boutique-ceramique.fr",
+    "kind": "unique",
+    "expectedScore": 30,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-052",
+    "email": "b.tessier51@grossiste-bertin.fr",
+    "kind": "unique",
+    "expectedScore": 85,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-057",
+    "email": "g.noel56@hexa-industrie.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-011",
+    "email": "k.lemaire10@coop-agri-loire.fr",
+    "kind": "unique",
+    "expectedScore": 22,
+    "expectedTier": "cold",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D09",
+    "email": "b.noel76@sofadesign.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-034",
+    "email": "i.masson33@librairie-des-quais.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-067",
+    "email": "q.carpentier66@fromagerie-alpes.fr",
+    "kind": "unique",
+    "expectedScore": 85,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-025",
+    "email": "z.joly24@mobilier-atlantique.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-053",
+    "email": "c.etienne52@papeterie-moderne.fr",
+    "kind": "unique",
+    "expectedScore": 48,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-084",
+    "email": "i.blanc83@studio-yoga-paris.fr",
+    "kind": "unique",
+    "expectedScore": 8,
+    "expectedTier": "cold",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-029",
+    "email": "contact28@atelier-28-test.fr",
+    "kind": "unique",
+    "expectedScore": 0,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-048",
+    "email": "w.klein47@brasserie-du-port.fr",
+    "kind": "unique",
+    "expectedScore": 55,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-005",
+    "email": "e.joly4@transports-giraud.fr",
+    "kind": "unique",
+    "expectedScore": 52,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-081",
+    "email": "f.arnaud80@froid-industrie.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "warm",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-082",
+    "email": "g.hamon81@sport-outlet.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-037",
+    "email": "l.noel36@sport-outlet.fr",
+    "kind": "unique",
+    "expectedScore": 70,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-027",
+    "email": "b.carpentier26@distrib-electro.fr",
+    "kind": "unique",
+    "expectedScore": 52,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-083",
+    "email": "h.perrin82@bureau-vallee-ouest.fr",
+    "kind": "unique",
+    "expectedScore": 95,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-012",
+    "email": "l.tessier11@hexa-industrie.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-033",
+    "email": "h.etienne32@plastiques-normands.fr",
+    "kind": "unique",
+    "expectedScore": 52,
+    "expectedTier": "warm",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-S01",
+    "email": "marc.vidal@atelier-vidal.fr",
+    "kind": "suppressed"
+  },
+  {
+    "rowId": "T06-079",
+    "email": "contact78@atelier-78-test.fr",
+    "kind": "unique",
+    "expectedScore": 30,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-040",
+    "email": "oceane.olivier39@gmail.com",
+    "kind": "unique",
+    "expectedScore": 0,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-086",
+    "email": "k.renaud85@cosmetiques-bio.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-S02",
+    "email": "n.petit@grossiste-petit.fr",
+    "kind": "suppressed"
+  },
+  {
+    "rowId": "T06-080",
+    "email": "elodie.olivier79@gmail.com",
+    "kind": "unique",
+    "expectedScore": 0,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-021",
+    "email": "u.arnaud20@imprimerie-centrale.fr",
+    "kind": "unique",
+    "expectedScore": 88,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-044",
+    "email": "s.blanc43@chocolats-artisans.fr",
+    "kind": "unique",
+    "expectedScore": 45,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D04",
+    "email": "g.tessier31@sofadesign.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-063",
+    "email": "m.perrin62@logistique-alpine.fr",
+    "kind": "unique",
+    "expectedScore": 85,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-085",
+    "email": "j.joly84@autopieces-express.fr",
+    "kind": "unique",
+    "expectedScore": 62,
+    "expectedTier": "warm",
+    "expectedOwner": "sarah.benali@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-S03",
+    "email": "jean.roy@stockpilot.example",
+    "kind": "suppressed"
+  },
+  {
+    "rowId": "T06-036",
+    "email": "k.fournier35@froid-industrie.fr",
+    "kind": "unique",
+    "expectedScore": 30,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-055",
+    "email": "e.vasseur54@agence-pixel-nord.fr",
+    "kind": "unique",
+    "expectedScore": 10,
+    "expectedTier": "cold",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-070",
+    "email": "tiphaine.dupuis69@gmail.com",
+    "kind": "unique",
+    "expectedScore": 20,
+    "expectedTier": "cold",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-024",
+    "email": "y.blanc23@beaute-naturelle.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-038",
+    "email": "m.weber37@bureau-vallee-ouest.fr",
+    "kind": "unique",
+    "expectedScore": 60,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-035",
+    "email": "j.vasseur34@animalerie-plus.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D03",
+    "email": "w.perrin22@outillage-pro.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-049",
+    "email": "contact48@atelier-48-test.fr",
+    "kind": "unique",
+    "expectedScore": 10,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-001",
+    "email": "a.arnaud0@maison-durand.fr",
+    "kind": "unique",
+    "expectedScore": 100,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-066",
+    "email": "p.renaud65@imprimerie-centrale.fr",
+    "kind": "unique",
+    "expectedScore": 48,
+    "expectedTier": "warm",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-004",
+    "email": "d.blanc3@atelier-lumen.fr",
+    "kind": "unique",
+    "expectedScore": 70,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D01",
+    "email": "e.joly4@transports-giraud.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-050",
+    "email": "zoe.dupuis49@gmail.com",
+    "kind": "unique",
+    "expectedScore": 45,
+    "expectedTier": "warm",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-043",
+    "email": "r.perrin42@datacorp-services.fr",
+    "kind": "unique",
+    "expectedScore": 70,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-026",
+    "email": "a.renaud25@conseil-strategie.fr",
+    "kind": "unique",
+    "expectedScore": 40,
+    "expectedTier": "cold",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-D08",
+    "email": "r.klein67@outillage-pro.fr",
+    "kind": "duplicate"
+  },
+  {
+    "rowId": "T06-045",
+    "email": "t.joly44@equip-hotel.fr",
+    "kind": "unique",
+    "expectedScore": 100,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-069",
+    "email": "contact68@atelier-68-test.fr",
+    "kind": "unique",
+    "expectedScore": 0,
+    "expectedTier": "disqualified",
+    "expectedOwner": null,
+    "enrichmentKnown": false
+  },
+  {
+    "rowId": "T06-018",
+    "email": "r.weber17@logistique-alpine.fr",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "warm",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-076",
+    "email": "a.fournier75@vins-bordelais.fr",
+    "kind": "unique",
+    "expectedScore": 73,
+    "expectedTier": "hot",
+    "expectedOwner": "julien.moreau@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-046",
+    "email": "u.renaud45@maison-durand.fr",
+    "kind": "unique",
+    "expectedScore": 80,
+    "expectedTier": "hot",
+    "expectedOwner": "camille.laurent@kestrel-stock.example",
+    "enrichmentKnown": true
+  },
+  {
+    "rowId": "T06-010",
+    "email": "jerome.dupuis9@gmail.com",
+    "kind": "unique",
+    "expectedScore": 50,
+    "expectedTier": "warm",
+    "expectedOwner": "helene.garnier@kestrel-stock.example",
+    "enrichmentKnown": false
+  }
+]
